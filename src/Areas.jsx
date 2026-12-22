@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLista, categoria, NOMES_CATEGORIAS } from './data'
+import { useGoogle } from './google'
 import Seletor from './Seletor'
 
 const dados = (e) => {
@@ -15,11 +16,18 @@ const Aviso = ({ lista, vazio }) => lista.erro
   ? <p role="alert" className="cartao text-red-500">Erro ao carregar ({lista.erro}). Confira as regras do Firestore.</p>
   : !lista.itens.length && <p className="py-6 text-center opacity-60">{vazio}</p>
 
-function Item({ lista, i }) {
+function Item({ lista, i, compras }) {
   return (
     <li className="cartao flex items-center gap-3">
       <input type="checkbox" checked={i.feito} onChange={() => lista.set(i.id, { feito: !i.feito })} className="size-5 accent-blue-500" />
-      <span className={i.feito ? 'line-through opacity-50' : ''}>{i.texto}</span>
+      <span className={`flex-1 ${i.feito ? 'line-through opacity-50' : ''}`}>{i.texto}</span>
+      {compras && (
+        <span className="ml-auto flex items-center gap-2">
+          <button aria-label="Diminuir" onClick={() => lista.set(i.id, { qtd: Math.max(1, (i.qtd || 1) - 1) })} className="size-7 rounded-full bg-black/10 dark:bg-white/15">−</button>
+          <b>{i.qtd || 1}</b>
+          <button aria-label="Aumentar" onClick={() => lista.set(i.id, { qtd: (i.qtd || 1) + 1 })} className="size-7 rounded-full bg-black/10 dark:bg-white/15">+</button>
+        </span>
+      )}
       <Apagar onClick={() => lista.del(i.id)} />
     </li>
   )
@@ -30,13 +38,14 @@ export function Tarefas({ caminho, compras }) {
   const [cat, setCat] = useState('Automática')
   const grupos = Object.groupBy(lista.itens, (i) => (compras ? i.categoria || categoria(i.texto) : 'tudo'))
   const salvar = (e) => {
-    const { texto } = dados(e)
-    if (texto.trim()) lista.add({ texto: texto.trim(), feito: false, ...(cat !== 'Automática' && { categoria: cat }) })
+    const { texto, qtd } = dados(e)
+    if (texto.trim()) lista.add({ texto: texto.trim(), feito: false, ...(compras && { qtd: +qtd || 1 }), ...(cat !== 'Automática' && { categoria: cat }) })
   }
   return (
     <div className="space-y-4">
       <form onSubmit={salvar} className="flex flex-wrap gap-2">
         <input name="texto" className="campo flex-1 basis-40" placeholder={compras ? 'Ex.: leite' : 'Nova tarefa'} />
+        {compras && <input name="qtd" type="number" min="1" placeholder="Qtd" aria-label="Quantidade" className="campo !w-20" />}
         {compras && <Seletor valor={cat} mudar={setCat} opcoes={['Automática', ...NOMES_CATEGORIAS]} />}
         <button className="botao">Adicionar</button>
       </form>
@@ -44,7 +53,7 @@ export function Tarefas({ caminho, compras }) {
       {Object.entries(grupos).map(([nome, itens]) => (
         <section key={nome}>
           {compras && <h3 className="mb-1 px-1 font-semibold">{nome}</h3>}
-          <ul className="space-y-2">{itens.map((i) => <Item key={i.id} lista={lista} i={i} />)}</ul>
+          <ul className="space-y-2">{itens.map((i) => <Item key={i.id} lista={lista} i={i} compras={compras} />)}</ul>
         </section>
       ))}
       {lista.itens.some((i) => i.feito) && (
@@ -93,12 +102,14 @@ function linkGoogle(ev) {
 
 export function Agenda({ caminho }) {
   const lista = useLista(caminho)
+  const google = useGoogle()
+  const todos = [...lista.itens, ...google.eventos]
   const hoje = iso(new Date())
   const [dia, setDia] = useState(hoje)
   const [mes, setMes] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const total = new Date(mes.getFullYear(), mes.getMonth() + 1, 0).getDate()
   const mudar = (n) => setMes(new Date(mes.getFullYear(), mes.getMonth() + n, 1))
-  const doDia = lista.itens.filter((e) => e.data === dia).sort((a, b) => a.hora.localeCompare(b.hora))
+  const doDia = todos.filter((e) => e.data === dia).sort((a, b) => a.hora.localeCompare(b.hora))
   return (
     <div className="space-y-4">
       <div className="cartao">
@@ -112,7 +123,7 @@ export function Agenda({ caminho }) {
           {Array.from({ length: mes.getDay() }, (_, i) => <span key={'v' + i} />)}
           {Array.from({ length: total }, (_, i) => {
             const d = iso(new Date(mes.getFullYear(), mes.getMonth(), i + 1))
-            const evs = lista.itens.filter((e) => e.data === d)
+            const evs = todos.filter((e) => e.data === d)
             return (
               <button key={d} onClick={() => setDia(d)} title={evs.map((e) => `${e.hora} ${e.titulo}`).join('\n')}
                 className={`flex h-14 w-full min-w-0 flex-col items-center rounded-lg pt-1 ${d === dia ? 'bg-indigo-500 text-white' : d === hoje ? 'font-bold text-indigo-500' : 'hover:bg-indigo-500/10'}`}>
@@ -124,6 +135,8 @@ export function Agenda({ caminho }) {
           })}
         </div>
       </div>
+      <button onClick={google.conectar} className="cartao w-full text-blue-500">{google.eventos.length ? 'Atualizar Google Agenda' : 'Conectar Google Agenda'}</button>
+      {google.erro && <p role="alert" className="text-red-500">{google.erro}</p>}
       <form onSubmit={(e) => lista.add({ ...dados(e), data: dia })} className="flex flex-wrap gap-2">
         <input name="titulo" required className="campo flex-1 basis-40" placeholder="Compromisso ou lembrete" />
         <input name="hora" type="time" aria-label="Horário" className="campo !w-32" />
@@ -133,85 +146,13 @@ export function Agenda({ caminho }) {
       {doDia.map((ev) => (
         <div key={ev.id} className="cartao flex items-center gap-3 border-l-4 border-indigo-500">
           <span>{ev.hora} {ev.titulo}</span>
+          {ev.google ? <a href={ev.link} target="_blank" rel="noreferrer" className="ml-auto text-sm text-blue-500">Do Google</a> : <>
           <a href={linkGoogle(ev)} target="_blank" rel="noreferrer" className="ml-auto text-sm text-blue-500">Lembrar no Google Agenda</a>
           <button aria-label="Apagar" onClick={() => lista.del(ev.id)} className="opacity-40">×</button>
+          </>}
         </div>
       ))}
     </div>
   )
 }
 
-const reais = (n) => Number(n).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-
-export function Interesses({ caminho }) {
-  const lista = useLista(caminho)
-  return (
-    <div className="space-y-3">
-      <form onSubmit={(e) => { const d = dados(e); lista.add({ ...d, preco: +d.preco, meta: +d.meta }) }} className="grid grid-cols-2 gap-2">
-        <input name="nome" required placeholder="Produto" className="campo col-span-2" />
-        <input name="link" type="url" placeholder="Link da loja" className="campo col-span-2" />
-        <input name="preco" type="number" step="0.01" min="0" required placeholder="Preço atual" className="campo" />
-        <input name="meta" type="number" step="0.01" min="0" required placeholder="Quero pagar" className="campo" />
-        <button className="botao col-span-2">Acompanhar</button>
-      </form>
-      <Aviso lista={lista} vazio="Salve um produto que você quer comprar." />
-      {lista.itens.map((p) => (
-        <div key={p.id} className="cartao">
-          <div className="flex items-center gap-2">
-            <strong>{p.nome}</strong>
-            {p.preco <= p.meta && <span className="rounded-full bg-green-500 px-2 text-xs text-white">No preço</span>}
-            <Apagar onClick={() => lista.del(p.id)} />
-          </div>
-          <p className="text-sm opacity-70">Meta: {reais(p.meta)}</p>
-          <div className="mt-1 flex items-center gap-3">
-            <input key={p.preco} type="number" step="0.01" defaultValue={p.preco} aria-label="Preço atual" className="campo !w-32"
-              onBlur={(e) => e.target.value && lista.set(p.id, { preco: +e.target.value })} />
-            {p.link && <a href={p.link} target="_blank" rel="noreferrer" className="text-blue-500">Ver na loja</a>}
-          </div>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-const lerIngredientes = (t) => t.split('\n').filter((l) => l.trim()).map((l) => {
-  const [nome, kcal] = l.split('=')
-  return { nome: nome.trim(), kcal: parseFloat(kcal?.replace(',', '.')) || 0 }
-})
-
-export function Receitas() {
-  const lista = useLista('casal/dados/receitas')
-  const compras = useLista('casal/dados/compras')
-  const salvar = (e) => {
-    const d = dados(e)
-    lista.add({ nome: d.nome, porcoes: +d.porcoes || 1, ingredientes: lerIngredientes(d.ingredientes) })
-  }
-  return (
-    <div className="space-y-3">
-      <form onSubmit={salvar} className="space-y-2">
-        <input name="nome" required placeholder="Nome da receita" className="campo" />
-        <input name="porcoes" type="number" min="1" placeholder="Porções" className="campo" />
-        <textarea name="ingredientes" required rows={4} className="campo" placeholder={'Um por linha, com as calorias:\n2 ovos = 140\n30 g aveia = 115'} />
-        <button className="botao w-full">Salvar receita</button>
-      </form>
-      <Aviso lista={lista} vazio="Nenhuma receita salva." />
-      {lista.itens.map((r) => {
-        const kcal = r.ingredientes.reduce((s, i) => s + i.kcal, 0)
-        return (
-          <details key={r.id} className="cartao">
-            <summary className="flex cursor-pointer justify-between gap-2">
-              <strong>{r.nome}</strong>
-              <span className="text-orange-500">{Math.round(kcal / r.porcoes)} kcal por porção</span>
-            </summary>
-            <ul className="my-2 text-sm">{r.ingredientes.map((i, n) => <li key={n}>{i.nome} ({i.kcal} kcal)</li>)}</ul>
-            <p className="text-sm opacity-70">Total: {Math.round(kcal)} kcal</p>
-            <div className="flex items-center gap-3">
-              <button className="text-blue-500" onClick={() => { r.ingredientes.forEach((i) => compras.add({ texto: i.nome, feito: false })); alert('Ingredientes na lista de compras.') }}>Enviar para compras</button>
-              <Apagar onClick={() => confirm('Apagar esta receita?') && lista.del(r.id)} />
-            </div>
-          </details>
-        )
-      })}
-    </div>
-  )
-}

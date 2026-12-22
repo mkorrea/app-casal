@@ -8,7 +8,8 @@ const r = (id, tipo, emoji, nome, porcoes, minutos, itens, preparo) => ({
   id, tipo, emoji, nome, porcoes, minutos, preparo,
   ingredientes: itens.split(',').map((x) => {
     const [n, g] = x.split(':')
-    return { nome: n, g: +g, kcal: (INGREDIENTES[n] * g) / 100 }
+    if (n === 'Ovo') return { nome: n, g: g / 50, un: 'un', kcal: (70 * g) / 50 }
+    return { nome: n, g: +g, un: 'g', kcal: (INGREDIENTES[n] * g) / 100 }
   }),
 })
 
