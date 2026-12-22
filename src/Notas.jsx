@@ -35,7 +35,7 @@ export default function Notas({ caminho, autor }) {
           <button key={n.id} onClick={() => abrir(n)} className="cartao text-left hover:-translate-y-1">
             <span className="text-xs font-semibold text-amber-600 uppercase">{n.categoria || 'Geral'}</span>
             <strong className="block">{n.titulo || 'Sem título'}</strong>
-            <span className="line-clamp-3 wrap-break-word text-sm whitespace-pre-line opacity-70">{n.texto}</span>
+            <span className="line-clamp-3 wrap-break-words text-sm whitespace-pre-line opacity-70">{n.texto}</span>
             {n.autor && <span className="mt-2 block text-xs opacity-50">Adicionada por {n.autor}</span>}
           </button>
         ))}

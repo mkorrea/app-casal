@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useLista } from './data'
 import { INGREDIENTES, RECEITAS, TIPOS } from './receitas'
-import { reduzir } from './utils/reduzir'
+import { reduzir } from './Ajustes'
 import Seletor from './Seletor'
+import Numero from './Numero'
 
 const CORES = {
   'Café da manhã': ['bg-amber-500', 'text-amber-500', 'border-amber-500'],
@@ -12,6 +13,8 @@ const CORES = {
   'Sobremesa': ['bg-pink-500', 'text-pink-500', 'border-pink-500'],
 }
 const calc = (ing, q) => (ing.kcal * q) / (ing.un === 'un' ? 1 : 100)
+
+const limpo = (t) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
 export function Folha({ fechar, children }) {
   return (
@@ -29,6 +32,8 @@ function Nova({ base, salvar }) {
   const [sel, setSel] = useState('')
   const [q, setQ] = useState('')
   const [itens, setItens] = useState([])
+  const [porc, setPorc] = useState('1')
+  const [ver, setVer] = useState(false)
   const [foto, setFoto] = useState('')
   const ing = base.find((i) => i.nome === sel)
   const incluir = () => {
@@ -45,11 +50,18 @@ function Nova({ base, salvar }) {
     <form onSubmit={enviar} className="clear-both space-y-3 pt-3">
       <input name="nome" required placeholder="Nome da receita" className="campo" />
       <Seletor valor={tipo} mudar={setTipo} opcoes={TIPOS} />
-      <input name="porcoes" type="number" min="1" placeholder="Porções" className="campo" />
+      <div className="text-sm">Porções<Numero name="porcoes" rotulo="Porções" valor={porc} mudar={setPorc} /></div>
       {!base.length && <p className="text-sm">Cadastre primeiro na aba Ingredientes.</p>}
-      <Seletor valor={sel || 'Escolher ingrediente'} mudar={setSel} opcoes={base.map((i) => i.nome).sort()} />
+      <input value={sel} onChange={(e) => { setSel(e.target.value); setVer(true) }} onFocus={() => setVer(true)} placeholder="Digite o ingrediente" aria-label="Ingrediente" className="campo" />
+      {ver && (
+        <ul role="listbox" className="max-h-44 overflow-y-auto rounded-xl bg-black/5 p-1 dark:bg-white/10">
+          {base.filter((i) => limpo(i.nome).includes(limpo(sel))).sort((a, b) => a.nome.localeCompare(b.nome)).map((i) => (
+            <li key={i.id}><button type="button" onClick={() => { setSel(i.nome); setVer(false) }} className="flex w-full justify-between rounded-lg px-3 py-1.5 hover:bg-blue-500 hover:text-white"><span>{i.nome}</span><small>{i.kcal} kcal</small></button></li>
+          ))}
+        </ul>
+      )}
       <div className="flex gap-2">
-        <input value={q} onChange={(e) => setQ(e.target.value)} type="number" min="0" step="any" placeholder={ing?.un === 'un' ? 'Unidades' : 'Gramas'} className="campo" />
+        <Numero valor={q} mudar={setQ} passo={ing?.un === 'un' ? 1 : 10} rotulo={ing?.un === 'un' ? 'Unidades' : 'Gramas'} />
         <button type="button" onClick={incluir} className="botao">Incluir</button>
       </div>
       {itens.map((i, n) => (
