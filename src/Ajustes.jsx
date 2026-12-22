@@ -1,28 +1,7 @@
-import { useEffect, useState } from 'react'
-import { doc, onSnapshot, setDoc } from 'firebase/firestore'
-import { db } from './firebase'
+
 import { FUNDOS } from './wallpapers'
 
-export async function reduzir(arquivo, max) {
-  const img = await createImageBitmap(arquivo)
-  const k = Math.min(1, max / Math.max(img.width, img.height))
-  const c = document.createElement('canvas')
-  c.width = img.width * k
-  c.height = img.height * k
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
-  return c.toDataURL('image/jpeg', 0.7)
-}
-
-export function useAjustes(uid) {
-  const padrao = { fundo: '0', tema: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' }
-  const [aj, setAj] = useState(padrao)
-  useEffect(() => {
-    if (uid) return onSnapshot(doc(db, 'usuarios', uid, 'config', 'ajustes'), (s) => setAj({ ...padrao, ...s.data() }))
-  }, [uid])
-  useEffect(() => { document.documentElement.dataset.tema = aj.tema }, [aj.tema])
-  const salvar = (d) => setDoc(doc(db, 'usuarios', uid, 'config', 'ajustes'), d, { merge: true }).catch((e) => alert(`Não foi possível salvar: ${e.code}`))
-  return [aj, salvar]
-}
+import { reduzir } from './utils/reduzir'
 
 export function TelaAjustes({ aj, salvar, nome, sair }) {
   const foto = (campo, max) => async (e) => e.target.files[0] && salvar({ [campo]: await reduzir(e.target.files[0], max) })

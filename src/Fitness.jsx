@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useLista } from './data'
 import { INGREDIENTES, RECEITAS, TIPOS } from './receitas'
-import { reduzir } from './Ajustes'
+import { reduzir } from './utils/reduzir'
 import Seletor from './Seletor'
 
 const CORES = {

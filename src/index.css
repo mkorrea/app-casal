@@ -1,37 +1,106 @@
 @import "tailwindcss";
 
-:root { color-scheme: light dark; color: light-dark(#1d1d1f, #f5f5f7); }
-body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -.01em; }
+:root {
+  color-scheme: light dark;
+  color: light-dark(#1d1d1f, #f5f5f7);
+}
+body {
+  margin: 0;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI",
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
 
-@utility glass {
-  background: light-dark(rgb(255 255 255 / .5), rgb(28 28 32 / .5));
+.glass {
+  background: light-dark(rgb(255 255 255 / 0.5), rgb(28 28 32 / 0.5));
   backdrop-filter: blur(30px) saturate(190%);
   -webkit-backdrop-filter: blur(30px) saturate(190%);
-  border: 1px solid light-dark(rgb(255 255 255 / .65), rgb(255 255 255 / .12));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .25), 0 20px 50px -20px rgb(0 0 0 / .35);
+  border: 1px solid light-dark(rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.12));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 20px 50px -20px rgb(0 0 0 / 0.35);
 }
-@utility cartao {
-  background: light-dark(rgb(255 255 255 / .7), rgb(255 255 255 / .08));
+.cartao {
+  background: light-dark(rgb(255 255 255 / 0.7), rgb(255 255 255 / 0.08));
   border-radius: 1rem;
-  padding: .75rem 1rem;
+  padding: 0.75rem 1rem;
 }
-@utility campo {
-  width: 100%; min-width: 0; font-size: 16px;
-  background: light-dark(rgb(255 255 255 / .75), rgb(0 0 0 / .25));
-  border-radius: .75rem; padding: .6rem .85rem; outline: none;
-  &:focus { box-shadow: 0 0 0 3px rgb(0 122 255 / .45); }
+.campo {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  background: light-dark(rgb(255 255 255 / 0.75), rgb(0 0 0 / 0.25));
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  outline: none;
+  &:focus {
+    box-shadow: 0 0 0 3px rgb(0 122 255 / 0.45);
+  }
 }
-@utility botao {
-  background: #007aff; color: white; font-weight: 600;
-  border-radius: .75rem; padding: .6rem 1rem; transition: transform .15s;
-  &:active { transform: scale(.96); }
+.botao {
+  background: #007aff;
+  color: white;
+  font-weight: 600;
+  border-radius: 0.75rem;
+  padding: 0.6rem 1rem;
+  transition: transform 0.15s;
+  &:active {
+    transform: scale(0.96);
+  }
 }
 
+/* css-lint-disable-next-line unknownAtRules */
 @custom-variant dark (&:where([data-tema=dark], [data-tema=dark] *));
-:root[data-tema=light] { color-scheme: light; }
-:root[data-tema=dark] { color-scheme: dark; }
-@layer base { button, a, summary, select, label, input[type=checkbox] { cursor: pointer; } button, a { transition: all .2s ease; } }
-select.campo { appearance: none; padding-right: 2rem; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 16px center, right 11px center; background-size: 5px 5px; background-repeat: no-repeat; }
-@keyframes surgir { from { opacity: 0; transform: translateY(10px); } }
-main li, main section, main .cartao, [role=dialog], [role=listbox] { animation: surgir .35s ease backwards; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+:root[data-tema="light"] {
+  color-scheme: light;
+}
+:root[data-tema="dark"] {
+  color-scheme: dark;
+}
+@layer base {
+  button,
+  a,
+  summary,
+  select,
+  label,
+  input[type="checkbox"] {
+    cursor: pointer;
+  }
+  button,
+  a {
+    transition: all 0.2s ease;
+  }
+}
+select.campo {
+  appearance: none;
+  padding-right: 2rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 50%),
+    linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 16px center,
+    right 11px center;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+main li,
+main section,
+main .cartao,
+[role="dialog"],
+[role="listbox"] {
+  animation: surgir 0.35s ease backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
