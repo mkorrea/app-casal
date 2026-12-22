@@ -1,7 +1,7 @@
 
+import { reduzir } from './utils/reduzir'
 import { FUNDOS } from './wallpapers'
 
-import { reduzir } from './utils/reduzir'
 
 export function TelaAjustes({ aj, salvar, nome, sair }) {
   const foto = (campo, max) => async (e) => e.target.files[0] && salvar({ [campo]: await reduzir(e.target.files[0], max) })
