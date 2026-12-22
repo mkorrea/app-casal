@@ -1,0 +1,13 @@
+// Coloque suas imagens em public/wallpapers/ e liste os nomes aqui
+const IMAGENS = [
+  // 'praia.jpg',
+  // 'nos-dois.jpg',
+]
+
+export const FUNDOS = {
+  0: 'radial-gradient(at 20% 10%,#ff9a9e,transparent 50%),radial-gradient(at 80% 30%,#a18cd1,transparent 55%),radial-gradient(at 40% 90%,#84fab0,transparent 55%),#8ec5fc',
+  1: 'radial-gradient(at 10% 80%,#ff6a88,transparent 55%),radial-gradient(at 90% 10%,#ffd26f,transparent 55%),#f79d7e',
+  2: 'radial-gradient(at 80% 80%,#0a84ff,transparent 55%),radial-gradient(at 10% 20%,#5e2b97,transparent 55%),#0b1d3a',
+  3: 'radial-gradient(at 30% 20%,#d4fc79,transparent 60%),#63b7a0',
+  ...Object.fromEntries(IMAGENS.map((n) => [n, `url("/wallpapers/${n}") center/cover`])),
+}

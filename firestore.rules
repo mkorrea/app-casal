@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function doCasal() {
+      return request.auth != null
+        && request.auth.token.email_verified
+        && request.auth.token.email in ['voce@gmail.com', 'esposa@gmail.com'];
+    }
+    match /casal/{doc=**} {
+      allow read, write: if doCasal();
+    }
+    match /usuarios/{uid}/{doc=**} {
+      allow read, write: if doCasal() && request.auth.uid == uid;
+    }
+  }
+}
