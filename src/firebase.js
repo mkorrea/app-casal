@@ -5,7 +5,8 @@ import { getFirestore } from 'firebase/firestore'
 // 1. Cole aqui o firebaseConfig do console
 const firebaseConfig = {
   apiKey: "AIzaSyDmCo8wNBA23h7jryUNEYZGv1wYro8Z_4E",
-  authDomain: "app-casal-79b12.firebaseapp.com",
+  // authDomain: "app-casal-79b12.firebaseapp.com",
+  authDomain: "meminotes.vercel.app",
   projectId: "app-casal-79b12",
   storageBucket: "app-casal-79b12.firebasestorage.app",
   messagingSenderId: "447985461706",

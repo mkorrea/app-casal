@@ -51,8 +51,8 @@ export default function App() {
       <div className="fixed inset-0 -z-10" style={estilo} />
       {user === undefined ? null : !user ? (
         <main className="glass mx-4 mt-[25vh] rounded-[2rem] p-8 text-center sm:mx-auto sm:max-w-sm">
-          <h1 className="text-3xl font-bold">Nosso espaço</h1>
-          <p className="mt-2 opacity-70">Só para nós dois.</p>
+          <h1 className="text-3xl font-bold">M & Emi Notes</h1>
+          <p className="mt-2 opacity-70">Anotações, ToDo, Agenda, Fitness e mais</p>
           <button className="botao mt-6 w-full" onClick={() => signInWithPopup(auth, google).catch((e) => setErro(`Não foi possível entrar: ${e.code}`))}>Entrar com Google</button>
           {erro && <p role="alert" className="mt-4 text-sm">{erro}</p>}
         </main>
