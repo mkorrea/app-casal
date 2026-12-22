@@ -4,7 +4,7 @@ service cloud.firestore {
     function doCasal() {
       return request.auth != null
         && request.auth.token.email_verified
-        && request.auth.token.email in ['voce@gmail.com', 'esposa@gmail.com'];
+        && request.auth.token.email in ['mathscorrea@gmail.com', 'emilemds07@gmail.com', 'mathscorreatelus@gmail.com'];
     }
     match /casal/{doc=**} {
       allow read, write: if doCasal();
