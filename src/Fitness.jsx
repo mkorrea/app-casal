@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useLista } from './data'
 import { INGREDIENTES, RECEITAS, TIPOS } from './receitas'
-import { reduzir } from './Ajustes'
+
 import Seletor from './Seletor'
 import Numero from './Numero'
+import { reduzir } from './utils/reduzir'
 
 const CORES = {
   'Café da manhã': ['bg-amber-500', 'text-amber-500', 'border-amber-500'],

@@ -7,9 +7,10 @@ import Compras from './Compras'
 import Interesses from './Interesses'
 import Notas from './Notas'
 import Inicio from './Inicio'
-import { TelaAjustes, useAjustes } from './Ajustes'
+import { TelaAjustes } from './Ajustes'
 import { FUNDOS } from './wallpapers'
 import { Ingredientes, Receitas } from './Fitness'
+import { useAjustes } from './hooks/useAjustes'
 
 const AREAS = {
   inicio: { nome: 'Início', icone: 'M3 11l9-8 9 8M5 10v10h14V10', abas: [] },
