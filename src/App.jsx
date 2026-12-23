@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react'
 import { onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } from 'firebase/auth'
 import { auth, google, EMAILS } from './firebase'
-import { Tarefas } from './Areas'
+import Quadro from './Quadro'
+import Fundo from './Fundo'
+import Ola from './Ola'
 import { Agenda } from './Agenda'
 import Compras from './Compras'
 import Interesses from './Interesses'
 import Notas from './Notas'
 import Inicio from './Inicio'
+import Perfil from './Perfil'
 import { TelaAjustes } from './Ajustes'
 import { FUNDOS } from './wallpapers'
 import { Ingredientes, Receitas } from './Fitness'
@@ -25,7 +28,12 @@ export default function App() {
   const [area, setArea] = useState('inicio')
   const [aba, setAba] = useState('Compras')
   const [erro, setErro] = useState('')
-  const [aj, salvarAj] = useAjustes(user?.uid)
+  const [aj, salvarAj, pronto] = useAjustes(user?.uid)
+  const [intro, setIntro] = useState(true)
+  useEffect(() => {
+    const t = setTimeout(() => setIntro(false), 3200)
+    return () => clearTimeout(t)
+  }, [])
 
   useEffect(() => onAuthStateChanged(auth, async (u) => {
     if (u && !EMAILS.includes(u.email.toLowerCase())) {
@@ -41,7 +49,7 @@ export default function App() {
   const caminho = (nome) => area === 'casal' ? `casal/dados/${nome}` : `usuarios/${user?.uid}/${nome}`
   const telas = {
     Compras: <Compras />,
-    Tarefas: <Tarefas key={caminho('tarefas')} caminho={caminho('tarefas')} />,
+    Tarefas: <Quadro key={caminho('tarefas')} caminho={caminho('tarefas')} />,
     Notas: <Notas key={caminho('notas')} caminho={caminho('notas')} autor={nome} />,
     Agenda: <Agenda caminho={caminho('agenda')} />,
     Interesses: <Interesses caminho={caminho('interesses')} />,
@@ -51,17 +59,19 @@ export default function App() {
 
   return (
     <>
-      <div className="fixed inset-0 -z-10" style={estilo} />
-      {user === undefined ? null : !user ? (
-        <main className="glass mx-4 mt-[25vh] rounded-4xl p-8 text-center sm:mx-auto sm:max-w-sm">
-          <h1 className="text-3xl font-bold">Nosso espaço</h1>
-          <p className="mt-2 opacity-70">Só para nós dois.</p>
-          <button className="botao mt-6 w-full" onClick={() => signInWithPopup(auth, google).catch((e) => e.code === 'auth/popup-blocked' ? signInWithRedirect(auth, google) : setErro(`Não foi possível entrar: ${e.code}`))}>Entrar com Google</button>
-          {erro && <p role="alert" className="mt-4 text-sm">{erro}</p>}
-        </main>
-      ) : (
+      {user && <Fundo valor={estilo.background} />}
+      <div className={`aurora fixed inset-0 z-50 flex flex-col items-center justify-center gap-12 transition-all duration-1000 ${!user || intro || !pronto ? '' : 'pointer-events-none invisible opacity-0'}`}>
+        <Ola />
+        {user === null && (
+          <div className="surgir px-6 text-center text-white">
+            <button className="rounded-full bg-white px-8 py-3 font-semibold text-neutral-900 shadow-xl hover:scale-105" onClick={() => signInWithPopup(auth, google).catch((e) => e.code === 'auth/popup-blocked' ? signInWithRedirect(auth, google) : setErro(`Não foi possível entrar: ${e.code}`))}>Entrar com Google</button>
+            {erro && <p role="alert" className="mt-4 text-sm">{erro}</p>}
+          </div>
+        )}
+      </div>
+      {user && (
         <div className="flex h-dvh items-center justify-center">
-          <div className="glass  flex h-full w-full flex-col overflow-hidden md:h-[min(720px,86dvh)] md:w-[min(1040px,92vw)] md:flex-row md:rounded-2xl">
+          <div className="glass  flex h-full w-full flex-col overflow-hidden md:h-[min(720px,86dvh)] md:w-[min(1040px,92vw)] md:flex-row janela">
             <nav className="order-last flex shrink-0 justify-around border-t border-current/10 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:order-first md:w-52 md:flex-col md:justify-start md:gap-1 md:border-t-0 md:border-r md:p-3">
               <div aria-hidden="true" className="mb-4 hidden gap-2 md:flex">
                 <span className="size-3 rounded-full bg-[#ff5f57]" /><span className="size-3 rounded-full bg-[#febc2e]" /><span className="size-3 rounded-full bg-[#28c840]" />
@@ -73,13 +83,10 @@ export default function App() {
                 </button>
               ))}
             </nav>
-            <main key={area} className="min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6 md:p-7">
+            <main key={area} className="flex flex-col min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6 md:p-7">
               <header className="mb-5 flex items-center justify-between">
                 <h1 className="text-4xl font-bold md:text-2xl">{atual.nome}</h1>
-                <div tabIndex={0} className="group relative">
-                  <img src={aj.foto || user.photoURL} alt="Sua foto" referrerPolicy="no-referrer" className="size-10 rounded-full object-cover" />
-                  <div className="pointer-events-none absolute top-12 right-0 z-10 rounded-xl bg-neutral-900/90 px-3 py-2 text-xs whitespace-nowrap text-white opacity-0 transition group-hover:opacity-100 group-focus:opacity-100"><b>{nome}</b><br />{user.email}</div>
-                </div>
+                <Perfil foto={aj.foto || user.photoURL} nome={nome} email={user.email} ajustes={() => setArea('ajustes')} sair={() => signOut(auth)} />
               </header>
             {atual.abas.length > 1 && (
               <div className="mb-5 flex rounded-xl bg-black/10 p-1 dark:bg-white/10">
