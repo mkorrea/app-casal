@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, updateDoc } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, onSnapshot, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
 import { db } from './firebase'
 
 export function useLista(caminho) {
@@ -12,6 +12,7 @@ export function useLista(caminho) {
   return {
     itens, erro,
     add: (d) => addDoc(collection(db, caminho), { ...d, criado: serverTimestamp() }),
+    salvar: (id, d) => setDoc(doc(db, caminho, id), d, { merge: true }),
     set: (id, d) => updateDoc(doc(db, caminho, id), d),
     del: (id) => deleteDoc(doc(db, caminho, id)),
   }

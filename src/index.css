@@ -37,3 +37,18 @@ main li, main section, main .cartao, [role=dialog], [role=listbox] { animation: 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 input[type=number] { appearance: textfield; }
 input[type=number]::-webkit-inner-spin-button { appearance: none; }
+
+.campo, .botao { min-height: 2.75rem; }
+.menu { background: light-dark(rgb(255 255 255 / .96), rgb(44 44 48 / .96)); box-shadow: 0 0 0 .5px rgb(0 0 0 / .2), 0 12px 32px rgb(0 0 0 / .28); }
+.surgir { animation: surgir .6s ease backwards; }
+@media (min-width: 768px) {
+  .janela { border: 0; border-radius: 20px; box-shadow: inset 0 0 0 .5px rgb(255 255 255 / .3), 0 0 0 .5px rgb(0 0 0 / .35), 0 22px 70px 4px rgb(0 0 0 / .45); }
+}
+
+.aurora { background: linear-gradient(24deg, #ff9f1c 0%, #f2495c 22%, #c0268f 33%, #5b21ff 45%, #000 68%); }
+.traco { stroke-dasharray: 1 1; stroke-dashoffset: 1; opacity: 0; animation: escrever 2.2s cubic-bezier(.45,.05,.35,1) .2s forwards; }
+.traco.acento { animation: escrever .3s ease-out 2.4s forwards; }
+@keyframes escrever { 1% { opacity: 1; } to { opacity: 1; stroke-dashoffset: 0; } }
+.fundo-entra { animation: aparecer 1.2s ease backwards; }
+@keyframes aparecer { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .traco { opacity: 1; stroke-dashoffset: 0; } }

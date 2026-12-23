@@ -11,6 +11,10 @@ const IMAGENS = [
   'big-sur.jpg',
   'our-ap.png',
   'our-kitchen.png',
+  'cold-memi.jpeg',
+  'christmas-memi.jpeg',
+  'abstract-mobile.jpeg',
+  'iphone.jpeg',
 ]
 
 export const FUNDOS = {
@@ -18,5 +22,5 @@ export const FUNDOS = {
   1: 'radial-gradient(at 10% 80%,#ff6a88,transparent 55%),radial-gradient(at 90% 10%,#ffd26f,transparent 55%),#f79d7e',
   2: 'radial-gradient(at 80% 80%,#0a84ff,transparent 55%),radial-gradient(at 10% 20%,#5e2b97,transparent 55%),#0b1d3a',
   3: 'radial-gradient(at 30% 20%,#d4fc79,transparent 60%),#63b7a0',
-  ...Object.fromEntries(IMAGENS.map((n) => [n, `url("/wallpapers/${n}") center/cover`])),
+  ...Object.fromEntries(IMAGENS.map((n) => [n, `url("/wallpapers/${n}") center/cover no-repeat, linear-gradient(135deg,#7f9cc4,#c4b0d6)`])),
 }

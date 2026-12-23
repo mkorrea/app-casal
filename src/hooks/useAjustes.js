@@ -9,13 +9,15 @@ const criarPadrao = () => ({
 
 export function useAjustes(uid) {
   const [aj, setAj] = useState(criarPadrao)
+  const [carregado, setCarregado] = useState(null)
 
   useEffect(() => {
     if (!uid) return
 
     return onSnapshot(
       doc(db, 'usuarios', uid, 'config', 'ajustes'),
-      (s) => setAj({ ...criarPadrao(), ...s.data() })
+      (s) => { setAj({ ...criarPadrao(), ...s.data() }); setCarregado(uid) },
+      () => setCarregado(uid)
     )
   }, [uid])
 
@@ -33,5 +35,5 @@ export function useAjustes(uid) {
     ).catch((e) => alert(`Não foi possível salvar: ${e.code}`))
   }
 
-  return [aj, salvar]
+  return [aj, salvar, carregado === uid]
 }
