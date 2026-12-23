@@ -2,6 +2,15 @@
 const IMAGENS = [
   // 'praia.jpg',
   // 'nos-dois.jpg',
+  'catalina-manha.png',
+  'catalina-dia.png',
+  'catalina-tarde.png',
+  'mountains.jpg',
+  'road-mountains.jpg',
+  'coastline.jpg',
+  'big-sur.jpg',
+  'our-ap.png',
+  'our-kitchen.png',
 ]
 
 export const FUNDOS = {

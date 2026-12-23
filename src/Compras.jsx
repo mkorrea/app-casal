@@ -62,8 +62,8 @@ export default function Compras() {
       <form onSubmit={salvar} className="space-y-2">
         <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que precisa comprar?" className="campo" />
         <div className="flex gap-2">
+          <div className="flex-1 min-h-full"><Seletor valor={cat} mudar={setCat} opcoes={opcoes} /></div>
           <div className="w-36"><Numero rotulo="Quantidade" valor={qtd} mudar={setQtd} /></div>
-          <div className="flex-1"><Seletor valor={cat} mudar={setCat} opcoes={opcoes} /></div>
           <button className="botao">Adicionar</button>
         </div>
       </form>
