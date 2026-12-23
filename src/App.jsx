@@ -73,7 +73,7 @@ export default function App() {
         <div className="flex h-dvh items-center justify-center">
           <div className="glass  flex h-full w-full flex-col overflow-hidden md:h-[min(720px,86dvh)] md:w-[min(1040px,92vw)] md:flex-row janela">
             <nav className="order-last flex shrink-0 justify-around border-t border-current/10 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:order-first md:w-52 md:flex-col md:justify-start md:gap-1 md:border-t-0 md:border-r md:p-3">
-              <div aria-hidden="true" className="mb-4 hidden gap-2 md:flex">
+              <div aria-hidden="true" className="mb-4 ml-2 hidden gap-2 md:flex">
                 <span className="size-3 rounded-full bg-[#ff5f57]" /><span className="size-3 rounded-full bg-[#febc2e]" /><span className="size-3 rounded-full bg-[#28c840]" />
               </div>
               {Object.entries(AREAS).map(([id, a]) => (
