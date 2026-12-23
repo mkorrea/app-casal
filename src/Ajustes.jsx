@@ -9,7 +9,7 @@ function Previa({ id, fundo, ativo, escolher }) {
   const foto = fundo.startsWith('url')
   return (
     <button aria-label={`Fundo ${id}`} aria-pressed={ativo} onClick={escolher} style={foto ? undefined : { background: fundo }} className={`relative h-24 w-16 overflow-hidden rounded-xl hover:scale-105 ${foto && !pronta ? 'animate-pulse bg-black/15 dark:bg-white/15' : ''} ${ativo ? 'ring-3 ring-blue-500 ring-offset-2' : ''}`}>
-      {foto && <img src={`/wallpapers/${id}`} alt="" loading="lazy" decoding="async" onLoad={() => setPronta(true)} className={`size-full object-cover transition-opacity duration-500 ${pronta ? 'opacity-100' : 'opacity-0'}`} />}
+      {foto && <img src={fundo.match(/url\("([^"]+)"\)/)?.[1]} alt="" loading="lazy" decoding="async" onLoad={() => setPronta(true)} className={`size-full object-cover transition-opacity duration-500 ${pronta ? 'opacity-100' : 'opacity-0'}`} />}
     </button>
   )
 }
