@@ -4,6 +4,8 @@ import { auth, google, EMAILS } from './firebase'
 import Quadro from './Quadro'
 import Fundo from './Fundo'
 import Ola from './Ola'
+import Cinema from './Cinema'
+import Instalar from './Instalar'
 import { Agenda } from './Agenda'
 import Compras from './Compras'
 import Interesses from './Interesses'
@@ -20,6 +22,7 @@ const AREAS = {
   casal: { nome: 'Casal', cor: 'from-pink-400 to-rose-600', icone: 'M12 21S3 15 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.500C21 15 12 21 12 21Z', abas: ['Compras', 'Tarefas', 'Agenda', 'Notas'] },
   pessoal: { nome: 'Pessoal', cor: 'from-sky-400 to-blue-600', icone: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9c0-4 4-6 8-6s8 2 8 6', abas: ['Tarefas', 'Notas', 'Interesses'] },
   fitness: { nome: 'Fitness', cor: 'from-lime-400 to-green-600', icone: 'M3 12h4l3-8 4 16 3-8h4', abas: ['Receitas', 'Ingredientes'] },
+  cinema: { nome: 'Cinema', cor: 'from-amber-400 to-orange-600', icone: 'M4 5h16v14H4V5Zm4 0v14m8-14v14M4 9.5h4m8 0h4M4 14.5h4m8 0h4', abas: [] },
   ajustes: { nome: 'Ajustes', cor: 'from-gray-400 to-gray-600', icone: 'M4 7h10m4 0h2M4 17h2m4 0h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', abas: [] },
 }
 
@@ -73,7 +76,7 @@ export default function App() {
         <div className="flex h-dvh items-center justify-center">
           <div className="glass  flex h-full w-full flex-col overflow-hidden md:h-[min(720px,86dvh)] md:w-[min(1040px,92vw)] md:flex-row janela">
             <nav className="order-last flex shrink-0 justify-around border-t border-current/10 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:order-first md:w-52 md:flex-col md:justify-start md:gap-1 md:border-t-0 md:border-r md:p-3">
-              <div aria-hidden="true" className="mb-4 ml-2 hidden gap-2 md:flex">
+              <div aria-hidden="true" className="mb-4 hidden gap-2 md:flex">
                 <span className="size-3 rounded-full bg-[#ff5f57]" /><span className="size-3 rounded-full bg-[#febc2e]" /><span className="size-3 rounded-full bg-[#28c840]" />
               </div>
               {Object.entries(AREAS).map(([id, a]) => (
@@ -86,6 +89,7 @@ export default function App() {
             <main key={area} className="flex flex-col min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6 md:p-7">
               <header className="mb-5 flex items-center justify-between">
                 <h1 className="text-4xl font-bold md:text-2xl">{atual.nome}</h1>
+                <Instalar compacto />
                 <Perfil foto={aj.foto || user.photoURL} nome={nome} email={user.email} ajustes={() => setArea('ajustes')} sair={() => signOut(auth)} />
               </header>
             {atual.abas.length > 1 && (
@@ -96,8 +100,8 @@ export default function App() {
               </div>
             )}
 
-            {area === 'inicio' ? <Inicio uid={user.uid} nome={nome} ir={(a, b) => { setArea(a); setAba(b) }} /> : area === 'ajustes' ? (
-              <TelaAjustes aj={aj} salvar={salvarAj} nome={nome} sair={() => signOut(auth)} />
+            {area === 'cinema' ? <Cinema /> : area === 'inicio' ? <Inicio uid={user.uid} nome={nome} ir={(a, b) => { setArea(a); setAba(b) }} /> : area === 'ajustes' ? (
+              <div className="space-y-4"><TelaAjustes aj={aj} salvar={salvarAj} nome={nome} sair={() => signOut(auth)} /><Instalar /></div>
             ) : telas[aba]}
             </main>
           </div>
