@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useLista } from './data'
 import Seletor from './Seletor'
 import Numero from './Numero'
+import Grupos from './Grupos'
+import Listas from './Listas'
 import { X } from 'lucide-react'
 
 const CATS = {
@@ -40,7 +42,12 @@ function detectar(nome) {
 const Icone = ({ d }) => <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 
 export default function Compras() {
-  const lista = useLista('casal/dados/compras')
+  const tudo = useLista('casal/dados/compras')
+  const [atual, setAtual] = useState(() => localStorage.getItem('compras-lista') || '')
+  const escolher = (id) => { setAtual(id); localStorage.setItem('compras-lista', id) }
+  const lista = { ...tudo, itens: tudo.itens.filter((i) => (i.lista || '') === atual), add: (d) => tudo.add({ ...d, lista: atual }) }
+  const contar = (id) => tudo.itens.filter((i) => !i.feito && (i.lista || '') === id).length
+  const apagarGrupo = (id) => { tudo.itens.filter((i) => i.lista === id).forEach((i) => tudo.set(i.id, { lista: '' })); escolher('') }
   const [texto, setTexto] = useState('')
   const [qtd, setQtd] = useState('1')
   const [cat, setCat] = useState('Automática')
@@ -63,6 +70,7 @@ export default function Compras() {
   const feitos = lista.itens.filter((i) => i.feito)
   return (
     <div className="space-y-4">
+      <Grupos atual={atual} escolher={escolher} contar={contar} apagar={apagarGrupo} />
       <form onSubmit={salvar} className="space-y-2">
         <input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="O que precisa comprar?" className="campo" />
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -105,7 +113,7 @@ export default function Compras() {
           </ul>
         </section>
       ))}
-      {!!feitos.length && <button onClick={() => feitos.forEach((i) => lista.del(i.id))} className="text-blue-500">Limpar comprados</button>}
+      <Listas compras={lista} />
     </div>
   )
 }

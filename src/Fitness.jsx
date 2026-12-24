@@ -3,6 +3,7 @@ import { useLista } from './data'
 import { INGREDIENTES, RECEITAS, TIPOS } from './receitas'
 
 import Seletor from './Seletor'
+import Grupos from './Grupos'
 import Numero from './Numero'
 import { reduzir } from './utils/reduzir'
 
@@ -16,6 +17,18 @@ const CORES = {
 const calc = (ing, q) => (ing.kcal * q) / (ing.un === 'un' ? 1 : 100)
 
 const limpo = (t) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+
+function Anel({ kcal, cor }) {
+  return (
+    <span className={`relative grid size-16 shrink-0 place-items-center ${cor}`}>
+      <svg viewBox="0 0 36 36" className="absolute inset-0 -rotate-90" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round">
+        <circle cx="18" cy="18" r="15.9" className="opacity-15" />
+        <circle cx="18" cy="18" r="15.9" pathLength="100" strokeDasharray={`${Math.min(100, kcal / 8)} 100`} />
+      </svg>
+      <span className="text-center text-sm leading-none font-bold">{kcal}<small className="block text-[9px] font-normal opacity-60">kcal</small></span>
+    </span>
+  )
+}
 
 export function Folha({ fechar, children }) {
   return (
@@ -95,20 +108,30 @@ export function Receitas() {
     return { ...r, ingredientes, porPorcao: Math.round(ingredientes.reduce((s, i) => s + i.kcal, 0) / r.porcoes) }
   })
   return (
-    <div className="space-y-4">
-      <div className="flex gap-2 overflow-x-auto pb-1">
+    <div className="space-y-5">
+      <div className="flex items-end justify-between gap-3">
+        <p className="text-sm opacity-60">{todas.length} receitas para vocês</p>
+        <button onClick={() => setNova(true)} className="botao !rounded-full">+ Receita</button>
+      </div>
+      <div className="flex gap-1 overflow-x-auto rounded-full bg-black/5 p-1 dark:bg-white/10">
         {['Todas', ...TIPOS].map((t) => (
-          <button key={t} onClick={() => setFiltro(t)} className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium ${filtro === t ? `${CORES[t]?.[0] || 'bg-neutral-600'} text-white` : `bg-white/50 dark:bg-white/10 ${CORES[t]?.[1] || ''}`}`}>{t}</button>
+          <button key={t} onClick={() => setFiltro(t)} className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ${filtro === t ? 'bg-white font-semibold shadow dark:bg-white/20' : 'opacity-60'}`}>
+            {t !== 'Todas' && <span className={`size-2 rounded-full ${CORES[t]?.[0]}`} />}{t}
+          </button>
         ))}
       </div>
-      <button onClick={() => setNova(true)} className="botao">Nova receita</button>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         {todas.filter((r) => filtro === 'Todas' || r.tipo === filtro).map((r) => (
-          <button key={r.id} onClick={() => { setAberta(r); setEstado('') }} className={`cartao border-t-4 text-left hover:-translate-y-1 ${CORES[r.tipo]?.[2]}`}>
-            {r.foto && <img src={r.foto} alt="" className="mb-2 h-28 w-full rounded-xl object-cover" />}
-            <span className={`block text-xs font-semibold uppercase ${CORES[r.tipo]?.[1]}`}>{r.tipo}</span>
-            <strong className="block leading-tight">{r.nome}</strong>
-            <span className="text-sm opacity-60">{r.porPorcao} kcal</span>
+          <button key={r.id} onClick={() => { setAberta(r); setEstado('') }} className="cartao overflow-hidden !rounded-3xl !p-0 text-left hover:-translate-y-1 hover:shadow-xl">
+            {r.foto && <img src={r.foto} alt="" className="h-32 w-full object-cover" />}
+            <span className="flex items-center gap-3 p-4">
+              <span className="min-w-0 flex-1">
+                <small className={`block font-semibold ${CORES[r.tipo]?.[1]}`}>{r.tipo}</small>
+                <strong className="block text-lg leading-tight">{r.nome}</strong>
+                <small className="opacity-50">{r.ingredientes.length} ingredientes · {r.porcoes} {r.porcoes > 1 ? 'porções' : 'porção'}</small>
+              </span>
+              <Anel kcal={r.porPorcao} cor={CORES[r.tipo]?.[1]} />
+            </span>
           </button>
         ))}
       </div>
@@ -122,7 +145,14 @@ export function Receitas() {
           </ul>
           <h3 className="font-semibold">Modo de preparo</h3>
           <ol className="list-decimal space-y-1 pl-5">{aberta.preparo.split('\n').filter(Boolean).map((p, n) => <li key={n}>{p}</li>)}</ol>
-          <button disabled={estado === 'enviado'} onClick={() => { aberta.ingredientes.forEach((i) => compras.add({ texto: `${i.nome} (${i.g} ${i.un})`, qtd: 1, feito: false })); setEstado('enviado') }} className="botao mt-5 w-full disabled:opacity-60">{estado === 'enviado' ? 'Adicionado às compras' : 'Adicionar às compras'}</button>
+          {estado === 'escolher' ? (
+            <div className="mt-5 space-y-2">
+              <b>Em qual lista?</b>
+              <Grupos escolher={(lista) => { aberta.ingredientes.forEach((i) => compras.add({ texto: `${i.nome} (${i.g} ${i.un})`, qtd: 1, feito: false, lista })); setEstado('enviado') }} />
+            </div>
+          ) : (
+            <button disabled={estado === 'enviado'} onClick={() => setEstado('escolher')} className="botao mt-5 w-full disabled:opacity-60">{estado === 'enviado' ? 'Adicionado às compras' : 'Adicionar às compras'}</button>
+          )}
           {aberta.propria && <button onClick={() => { if (estado !== 'apagar') return setEstado('apagar'); minhas.del(aberta.id); setAberta(null) }} className="mt-3 w-full text-red-500">{estado === 'apagar' ? 'Toque de novo para apagar' : 'Apagar receita'}</button>}
         </Folha>
       )}
@@ -144,26 +174,45 @@ export function Ingredientes() {
     setF(vazio)
   }
   const carregar = () => Object.entries(INGREDIENTES).forEach(([nome, kcal]) => base.add(nome === 'Ovo' ? { nome, kcal: 70, un: 'un' } : { nome, kcal, un: 'g' }))
+  const filtrados = base.itens.filter((i) => i.nome.toLowerCase().includes(busca.toLowerCase())).sort((a, b) => a.nome.localeCompare(b.nome))
+  const letras = Object.groupBy(filtrados, (i) => i.nome[0].toUpperCase())
+  const abrir = (item) => { setApagar(''); setF(item) }
   return (
-    <div className="space-y-3">
-      <form onSubmit={salvar} className="cartao space-y-2">
-        <input required value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Ingrediente" className="campo" />
-        <Seletor valor={f.un === 'un' ? 'Por unidade' : 'Por 100 g'} mudar={(v) => setF({ ...f, un: v === 'Por unidade' ? 'un' : 'g' })} opcoes={['Por 100 g', 'Por unidade']} />
-        <input required type="number" min="0" step="any" value={f.kcal} onChange={(e) => setF({ ...f, kcal: e.target.value })} placeholder="kcal" className="campo" />
-        <button className="botao w-full">{f.id ? 'Salvar alteração' : 'Adicionar'}</button>
-      </form>
+    <div className="space-y-4">
+      <div className="flex gap-2">
+        <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={`Buscar entre ${base.itens.length} ingredientes`} aria-label="Buscar ingrediente" className="campo !rounded-full" />
+        <button onClick={() => abrir({ ...vazio, novo: true })} className="botao shrink-0 !rounded-full">+ Novo</button>
+      </div>
       {base.erro && <p role="alert" className="text-red-500">Erro: {base.erro}</p>}
-      {!base.itens.length && <button onClick={carregar} className="botao w-full">Carregar ingredientes básicos</button>}
-      <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar" className="campo" />
-      <ul className="space-y-2">
-        {base.itens.filter((i) => i.nome.toLowerCase().includes(busca.toLowerCase())).sort((a, b) => a.nome.localeCompare(b.nome)).map((i) => (
-          <li key={i.id} className="cartao flex items-center gap-3">
-            <span>{i.nome}<small className="block opacity-60">{i.kcal} kcal {i.un === 'un' ? 'por unidade' : 'por 100 g'}</small></span>
-            <button onClick={() => setF(i)} className="ml-auto text-blue-500">Editar</button>
-            <button onClick={() => (apagar === i.id ? base.del(i.id) : setApagar(i.id))} className="text-red-500">{apagar === i.id ? 'Confirmar' : 'Excluir'}</button>
-          </li>
-        ))}
-      </ul>
+      {!base.itens.length && <button onClick={carregar} className="cartao w-full text-blue-500">Carregar ingredientes básicos</button>}
+      {Object.entries(letras).map(([letra, itens]) => (
+        <section key={letra}>
+          <h3 className="mb-1 px-4 text-xs font-semibold opacity-50">{letra}</h3>
+          <ul className="cartao divide-y divide-current/10 overflow-hidden !p-0">
+            {itens.map((i) => (
+              <li key={i.id}>
+                <button onClick={() => abrir(i)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-blue-500/10">
+                  <span className="min-w-0 flex-1">{i.nome}<small className="block opacity-50">{i.un === 'un' ? 'por unidade' : 'por 100 g'}</small></span>
+                  <b className="text-lg">{i.kcal}<small className="ml-1 text-xs font-normal opacity-50">kcal</small></b>
+                  <span className="opacity-30">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+      {(f.id || f.novo) && (
+        <Folha fechar={() => setF(vazio)}>
+          <form onSubmit={salvar} className="clear-both space-y-3 pt-3">
+            <h2 className="text-xl font-bold">{f.id ? 'Editar ingrediente' : 'Novo ingrediente'}</h2>
+            <input required value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Nome" className="campo" />
+            <Seletor valor={f.un === 'un' ? 'Por unidade' : 'Por 100 g'} mudar={(v) => setF({ ...f, un: v === 'Por unidade' ? 'un' : 'g' })} opcoes={['Por 100 g', 'Por unidade']} />
+            <Numero rotulo="kcal" passo={5} valor={f.kcal} mudar={(v) => setF({ ...f, kcal: v })} />
+            <button disabled={f.kcal === ''} className="botao w-full disabled:opacity-40">Salvar</button>
+            {f.id && <button type="button" onClick={() => { if (apagar !== f.id) return setApagar(f.id); base.del(f.id); setF(vazio) }} className="w-full text-red-500">{apagar === f.id ? 'Toque de novo para excluir' : 'Excluir ingrediente'}</button>}
+          </form>
+        </Folha>
+      )}
     </div>
   )
 }

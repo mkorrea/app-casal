@@ -22,8 +22,18 @@ export function useAjustes(uid) {
   }, [uid])
 
   useEffect(() => {
-    document.documentElement.dataset.tema = aj.tema
-  }, [aj.tema])
+    const aplicar = () => {
+      const h = new Date().getHours()
+      document.documentElement.dataset.tema = aj.dinamico ? (h >= 6 && h < 18 ? 'light' : 'dark') : aj.tema
+    }
+    aplicar()
+    const t = setInterval(aplicar, 60000)
+    return () => clearInterval(t)
+  }, [aj.tema, aj.dinamico])
+
+  useEffect(() => {
+    document.documentElement.style.fontSize = `${aj.escala || 100}%`
+  }, [aj.escala])
 
   const salvar = (d) => {
     if (!uid) return

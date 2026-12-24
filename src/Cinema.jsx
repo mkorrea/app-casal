@@ -39,7 +39,7 @@ async function buscarCapa(titulo, tipo) {
 }
 
 const TIPO = { Filme: ['🎬', 'bg-blue-500', 'border-blue-500', 'from-blue-500 to-indigo-900'], 'Série': ['📺', 'bg-purple-500', 'border-purple-500', 'from-purple-500 to-fuchsia-900'], Anime: ['✨', 'bg-rose-500', 'border-rose-500', 'from-rose-500 to-orange-800'] }
-const Selo = ({ tipo }) => <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold text-white uppercase ${TIPO[tipo]?.[1]}`}>{TIPO[tipo]?.[0]} {tipo}</span>
+const Selo = ({ tipo }) => <span className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-bold text-white uppercase ${TIPO[tipo]?.[1]}`}>{tipo}</span>
 
 const FORMA = 'M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2l-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8Z'
 const Estrela = () => <svg viewBox="2 2 20 19" className="size-3.5 shrink-0 fill-current"><path d={FORMA} /></svg>
@@ -64,7 +64,7 @@ const Notas = ({ f }) => (
 )
 const Capa = ({ f, className }) => f.capa
   ? <img src={f.capa} alt="" loading="lazy" className={`object-cover ${className}`} />
-  : <span className={`grid place-items-center bg-gradient-to-br text-3xl ${TIPO[f.tipo]?.[3]} ${className}`}>{TIPO[f.tipo]?.[0]}</span>
+  : <span className={`grid place-items-center bg-linear-to-br text-3xl ${TIPO[f.tipo]?.[3]} ${className}`}>{f.titulo?.[0]}</span>
 
 const VAZIO = { st: 'Todos os status', pl: 'Todas as plataformas', ge: 'Todos os gêneros', an: 'Qualquer ano', m1: `${PESSOAS[0]}: qualquer`, m2: `${PESSOAS[1]}: qualquer` }
 const ORDENS = ['Recentes', 'Mais antigos', `Nota ${PESSOAS[0]}`, `Nota ${PESSOAS[1]}`, 'Média', 'A–Z', 'Plataforma', 'Gênero']
@@ -95,6 +95,9 @@ export default function Cinema() {
   const [vista, setVista] = useState(() => localStorage.getItem('cinema-vista') || 'Blocos')
   const [buscando, setBuscando] = useState(false)
   const trilho = useRef(null)
+  const [foco, setFoco] = useState(0)
+  const toque = useRef(null)
+  const [sorteado, setSorteado] = useState(null)
   const [ordem, setOrdem] = useState('Recentes')
   const [busca, setBusca] = useState('')
   const [edit, setEdit] = useState(null)
@@ -120,7 +123,8 @@ export default function Cinema() {
   }
   const sortear = () => {
     const fila = lista.itens.filter((f) => f.status === 'Quero assistir')
-    fila.length ? abrir(fila[Math.floor(Math.random() * fila.length)]) : alert('Adicionem algo em “Quero assistir” primeiro.')
+    const outros = fila.filter((f) => f.id !== sorteado?.id)
+    fila.length ? setSorteado((outros[0] ? outros : fila)[Math.floor(Math.random() * (outros.length || fila.length))]) : alert('Adicionem algo em “Quero assistir” primeiro.')
   }
   const importar = () => NOTION.forEach((linha, i) => {
     const [titulo, t, g, s, n1, n2, p, data = ''] = linha.split('|')
@@ -172,11 +176,11 @@ export default function Cinema() {
         {resumo.map(([t, v]) => <div key={t} className="cartao text-center"><strong className="block text-2xl">{tem(v) ? br(v) : '–'}</strong><small className="opacity-60">{t}</small></div>)}
       </div>
       <div className="flex rounded-xl bg-black/10 p-1 dark:bg-white/10">
-        {['Todos', ...TIPOS].map((t) => <button key={t} onClick={() => setTipo(t)} className={`flex-1 rounded-lg py-1.5 text-sm ${tipo === t ? 'bg-white font-semibold shadow dark:bg-white/20' : 'opacity-60'}`}>{TIPO[t]?.[0]} {t}</button>)}
+        {['Todos', ...TIPOS].map((t) => <button key={t} onClick={() => setTipo(t)} className={`flex-1 rounded-lg py-1.5 text-sm ${tipo === t ? 'bg-white font-semibold shadow dark:bg-white/20' : 'opacity-60'}`}>{t}</button>)}
       </div>
       <div className="flex gap-2">
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar título" className="campo" />
-        <button aria-expanded={mostrar} onClick={() => setMostrar(!mostrar)} className={`cartao shrink-0 !py-2 text-sm ${ativos ? 'font-bold text-blue-500' : ''}`}>Filtros{ativos ? ` (${ativos})` : ''}</button>
+        <button aria-expanded={mostrar} onClick={() => setMostrar(!mostrar)} className={`cartao shrink-0 py-2! text-sm ${ativos ? 'font-bold text-blue-500' : ''}`}>Filtros{ativos ? ` (${ativos})` : ''}</button>
       </div>
       {mostrar && (
         <div className="grid grid-cols-2 gap-2">
@@ -187,9 +191,9 @@ export default function Cinema() {
       )}
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex rounded-xl bg-black/10 p-1 dark:bg-white/10">
-          {['Blocos', 'Lista', 'Cartas'].map((v) => <button key={v} onClick={() => trocarVista(v)} className={`rounded-lg px-3 py-1 text-sm ${vista === v ? 'bg-white shadow dark:bg-white/20' : 'opacity-60'}`}>{v}</button>)}
+          {['Blocos', 'Lista', 'Cartas', 'Destaque'].map((v) => <button key={v} onClick={() => trocarVista(v)} className={`rounded-lg px-3 py-1 text-sm ${vista === v ? 'bg-white shadow dark:bg-white/20' : 'opacity-60'}`}>{v}</button>)}
         </div>
-        <button onClick={sortear} className="cartao ml-auto !py-1.5 text-sm">🎲 Sortear</button>
+        <button onClick={sortear} className="cartao ml-auto py-1.5! text-sm">🎲 Sortear</button>
         <button onClick={() => abrir()} className="botao">Adicionar</button>
       </div>
       {lista.erro && <p role="alert" className="text-red-500">Erro: {lista.erro}</p>}
@@ -200,12 +204,15 @@ export default function Cinema() {
       {vista === 'Blocos' && (
         <div className="grid gap-3 sm:grid-cols-2">
           {visiveis.map((f) => (
-            <button key={f.id} onClick={() => abrir(f)} className={`cartao space-y-2 border-t-4 text-left hover:-translate-y-1 hover:shadow-lg ${TIPO[f.tipo]?.[2]}`}>
-              <span className="flex items-center justify-between gap-2"><Selo tipo={f.tipo} /><Status s={f.status} /></span>
-              <strong className="block">{f.titulo}</strong>
-              <span className="block text-xs opacity-60">{(f.generos || []).join(' · ')}</span>
-              {onde(f)}
-              <Notas f={f} />
+            <button key={f.id} onClick={() => abrir(f)} className="cartao flex gap-3 overflow-hidden rounded-3xl! p-2.5! text-left hover:-translate-y-1 hover:shadow-xl">
+              <Capa f={f} className="min-h-40 w-28 shrink-0 self-stretch rounded-2xl" />
+              <span className="min-w-0 flex-1 space-y-2 py-1">
+                <span className="flex flex-wrap gap-1"><Selo tipo={f.tipo} /><Status s={f.status} /></span>
+                <strong className="block leading-tight">{f.titulo}</strong>
+                <span className="block text-xs opacity-50">{(f.generos || []).join(' · ')}</span>
+                {onde(f)}
+                <Notas f={f} />
+              </span>
             </button>
           ))}
         </div>
@@ -213,7 +220,7 @@ export default function Cinema() {
       {vista === 'Lista' && (
         <div className="space-y-2">
           {visiveis.map((f) => (
-            <button key={f.id} onClick={() => abrir(f)} className={`cartao flex w-full items-center gap-3 border-l-4 !p-2 text-left hover:shadow-lg ${TIPO[f.tipo]?.[2]}`}>
+            <button key={f.id} onClick={() => abrir(f)} className={`cartao flex w-full items-center gap-3 border-l-4 p-2! text-left hover:shadow-lg ${TIPO[f.tipo]?.[2]}`}>
               <Capa f={f} className="h-16 w-11 shrink-0 rounded-lg" />
               <span className="min-w-0 flex-1 space-y-1">
                 <strong className="block truncate">{f.titulo}</strong>
@@ -228,8 +235,8 @@ export default function Cinema() {
         <div>
           <div ref={trilho} className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3">
             {visiveis.map((f) => (
-              <button key={f.id} onClick={() => abrir(f)} className="cartao w-60 shrink-0 snap-center space-y-2 !p-3 text-left hover:-translate-y-1">
-                <Capa f={f} className="aspect-[2/3] w-full rounded-xl shadow-lg" />
+              <button key={f.id} onClick={() => abrir(f)} className="cartao w-60 shrink-0 snap-center space-y-2 p-3! text-left hover:-translate-y-1">
+                <Capa f={f} className="aspect-2/3 w-full rounded-xl shadow-lg" />
                 <span className="flex items-center justify-between gap-2"><Selo tipo={f.tipo} /><Status s={f.status} /></span>
                 <strong className="block truncate">{f.titulo}</strong>
                 {onde(f)}
@@ -238,11 +245,65 @@ export default function Cinema() {
             ))}
           </div>
           <div className="flex justify-center gap-4">
-            {[['‹', -256, 'Anterior'], ['›', 256, 'Próximo']].map(([s, x, r]) => <button key={r} aria-label={r} onClick={() => trilho.current.scrollBy({ left: x, behavior: 'smooth' })} className="cartao size-10 !p-0 text-2xl">{s}</button>)}
+            {[['‹', -256, 'Anterior'], ['›', 256, 'Próximo']].map(([s, x, r]) => <button key={r} aria-label={r} onClick={() => trilho.current.scrollBy({ left: x, behavior: 'smooth' })} className="cartao size-10 p-0! text-2xl">{s}</button>)}
           </div>
         </div>
       )}
+      {vista === 'Destaque' && !!visiveis.length && (() => {
+        const atual = Math.min(foco, visiveis.length - 1)
+        const ir = (n) => setFoco(Math.min(visiveis.length - 1, Math.max(0, n)))
+        return (
+          <div tabIndex={0} aria-label="Carrossel" onKeyDown={(e) => { if (e.key === 'ArrowLeft') ir(atual - 1); if (e.key === 'ArrowRight') ir(atual + 1) }}
+            onPointerDown={(e) => { toque.current = e.clientX }}
+            onPointerUp={(e) => { const d = e.clientX - toque.current; toque.current = Math.abs(d) > 40 ? 'arrastou' : null; if (toque.current) ir(atual - Math.sign(d)) }}
+            className="relative touch-pan-y overflow-hidden rounded-4xl bg-neutral-950 py-6 text-white outline-none select-none">
+            {visiveis[atual].capa && <img src={visiveis[atual].capa} alt="" className="absolute inset-0 size-full scale-125 object-cover opacity-40 blur-3xl" />}
+            <div className="relative h-104">
+              {visiveis.map((f, n) => {
+                const d = n - atual
+                const perto = Math.abs(d)
+                if (perto > 3) return null
+                return (
+                  <button key={f.id} aria-label={f.titulo} onClick={() => { if (toque.current !== 'arrastou') { if (d) ir(n); else abrir(f) } }}
+                    style={{ transform: `translateX(calc(-50% + ${d * 42}%)) scale(${1 - perto * 0.13})`, zIndex: 10 - perto, opacity: perto > 2 ? 0 : 1, filter: `brightness(${1 - perto * 0.28})`, transition: 'all .55s cubic-bezier(.22,1,.36,1)' }}
+                    className="absolute top-0 left-1/2 h-full w-64 overflow-hidden rounded-[1.75rem] bg-neutral-900 text-left shadow-2xl ring-1 ring-white/20">
+                    <Capa f={f} className="absolute inset-0 size-full" />
+                    <span className="absolute inset-x-3 top-3 flex justify-between gap-1"><Selo tipo={f.tipo} /><Status s={f.status} /></span>
+                    <span className={`absolute inset-x-2 bottom-2 block space-y-2 rounded-3xl border border-white/20 bg-black/45 p-3 backdrop-blur-xl duration-300 ${d ? 'opacity-0' : ''}`}>
+                      <strong className="block text-lg leading-tight">{f.titulo}</strong>
+                      <span className="block text-xs opacity-70">{(f.generos || []).join(' · ')}</span>
+                      {onde(f)}
+                      <Notas f={f} />
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="relative mt-4 flex items-center justify-center gap-5">
+              <button aria-label="Anterior" onClick={() => ir(atual - 1)} className="size-10 rounded-full bg-white/15 text-2xl backdrop-blur">‹</button>
+              <span className="w-16 text-center text-sm tabular-nums opacity-70">{atual + 1} / {visiveis.length}</span>
+              <button aria-label="Próximo" onClick={() => ir(atual + 1)} className="size-10 rounded-full bg-white/15 text-2xl backdrop-blur">›</button>
+            </div>
+          </div>
+        )
+      })()}
       {lista.itens.some((f) => f.capa?.includes('tmdb.org')) && <p className="text-[11px] opacity-50">Capas: <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" className="underline">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>}
+      {sorteado && (
+        <div className="fixed inset-0 z-30 grid place-items-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setSorteado(null)}>
+          <div key={sorteado.id} role="dialog" aria-label="Sorteado" onClick={(e) => e.stopPropagation()} className="menu max-h-full w-72 space-y-3 overflow-y-auto rounded-3xl p-4 text-center">
+            <p className="text-xs font-semibold tracking-widest uppercase opacity-60">Hoje vocês vão de</p>
+            <Capa f={sorteado} className="mx-auto aspect-2/3 w-44 rounded-2xl shadow-2xl" />
+            <h2 className="text-xl font-bold">{sorteado.titulo}</h2>
+            <p className="text-sm opacity-70">{[sorteado.tipo, ...(sorteado.generos || [])].join(' · ')}</p>
+            <div className="flex justify-center">{onde(sorteado)}</div>
+            <button onClick={() => { lista.set(sorteado.id, { status: 'Assistindo' }); setSorteado(null) }} className="botao w-full">Vamos assistir</button>
+            <div className="flex justify-between text-sm text-blue-500">
+              <button onClick={sortear}>Sortear outro</button>
+              <button onClick={() => setSorteado(null)}>Fechar</button>
+            </div>
+          </div>
+        </div>
+      )}
       {edit && (
         <Folha fechar={() => setEdit(null)}>
           <div className="clear-both space-y-3 pt-3">
