@@ -1,6 +1,8 @@
 
 import { useState } from 'react'
 import { reduzir } from './utils/reduzir'
+import { ativarPush } from './push'
+import { auth } from './firebase'
 import { FUNDOS } from './wallpapers'
 
 
@@ -14,17 +16,47 @@ function Previa({ id, fundo, ativo, escolher }) {
   )
 }
 
+const Switch = ({ ligado, mudar, rotulo }) => (
+  <label className="flex items-center justify-between gap-3">{rotulo}
+    <button role="switch" aria-checked={ligado} aria-label={rotulo} onClick={() => mudar(!ligado)} className={`h-8 w-14 shrink-0 rounded-full p-1 duration-300 ${ligado ? 'bg-green-500' : 'bg-black/15 dark:bg-white/20'}`}>
+      <span className={`block size-6 rounded-full bg-white shadow transition-transform duration-300 ${ligado ? 'translate-x-6' : ''}`} />
+    </button>
+  </label>
+)
+
 export function TelaAjustes({ aj, salvar, nome, sair }) {
+  const [editando, setEditando] = useState(false)
+  const [permissao, setPermissao] = useState(() => window.Notification?.permission)
   const foto = (campo, max) => async (e) => e.target.files[0] && salvar({ [campo]: await reduzir(e.target.files[0], max) })
+  const escala = aj.escala || 100
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <section className="cartao space-y-2">
-        <h2 className="font-semibold">Perfil</h2>
-        <input key={nome} defaultValue={nome} aria-label="Nome" className="campo" onBlur={(e) => salvar({ nome: e.target.value.trim() })} />
-        <label className="block text-blue-500">Trocar foto<input type="file" accept="image/*" className="hidden" onChange={foto('foto', 200)} /></label>
+        <div className="flex items-center gap-3">
+          <img src={aj.foto || auth.currentUser.photoURL} alt="" referrerPolicy="no-referrer" className="size-12 rounded-full object-cover" />
+          <b className="min-w-0 flex-1 truncate">{nome}</b>
+          <button aria-label="Editar perfil" aria-expanded={editando} onClick={() => setEditando(!editando)} className="size-9 rounded-full bg-black/5 dark:bg-white/10">✎</button>
+        </div>
+        {editando && (
+          <>
+            <input key={nome} defaultValue={nome} aria-label="Nome" className="campo" onBlur={(e) => salvar({ nome: e.target.value.trim() })} />
+            <label className="block text-blue-500">Trocar foto<input type="file" accept="image/*" className="hidden" onChange={foto('foto', 200)} /></label>
+          </>
+        )}
       </section>
-      <section className="cartao flex gap-2">
-        {[['light', 'Claro'], ['dark', 'Escuro']].map(([v, t]) => <button key={v} onClick={() => salvar({ tema: v })} className={`flex-1 rounded-lg py-2 ${aj.tema === v ? 'bg-blue-500 text-white' : ''}`}>{t}</button>)}
+      <section className="cartao space-y-3">
+        <Switch rotulo="Menu lateral como Dock (computador)" ligado={!!aj.dock} mudar={(v) => salvar({ dock: v })} />
+        <Switch rotulo="Modo escuro" ligado={aj.tema === 'dark'} mudar={(v) => salvar({ tema: v ? 'dark' : 'light', dinamico: false })} />
+        <Switch rotulo="Tema pelo horário (claro das 6h às 18h)" ligado={!!aj.dinamico} mudar={(v) => salvar({ dinamico: v })} />
+        <div className="flex items-center justify-between gap-2">Tamanho da interface
+          <span className="flex items-center gap-2">
+            <button aria-label="Diminuir" onClick={() => salvar({ escala: Math.max(80, escala - 10) })} className="size-9 rounded-full bg-black/5 text-sm dark:bg-white/10">A−</button>
+            <b className="w-12 text-center">{escala}%</b>
+            <button aria-label="Aumentar" onClick={() => salvar({ escala: Math.min(130, escala + 10) })} className="size-9 rounded-full bg-black/5 text-lg dark:bg-white/10">A+</button>
+          </span>
+        </div>
+        <button onClick={() => ativarPush().then(setPermissao).catch((e) => alert(e.message))} className="text-blue-500">{permissao === 'granted' ? 'Notificações ativas · registrar de novo' : 'Ativar notificações neste aparelho'}</button>
+        {permissao === 'denied' && <p className="text-sm opacity-60">As notificações estão bloqueadas nas configurações do navegador.</p>}
       </section>
       <section className="cartao">
         <h2 className="mb-2 font-semibold">Fundo</h2>
