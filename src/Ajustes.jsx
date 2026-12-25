@@ -1,8 +1,9 @@
+import Aparencia from './Aparencia'
 
 import { useState } from 'react'
 import { reduzir } from './utils/reduzir'
 import { ativarPush } from './push'
-import { auth } from './firebase'
+// import { auth } from './firebase'
 import { FUNDOS } from './wallpapers'
 
 
@@ -24,26 +25,12 @@ const Switch = ({ ligado, mudar, rotulo }) => (
   </label>
 )
 
-export function TelaAjustes({ aj, salvar, nome, sair }) {
-  const [editando, setEditando] = useState(false)
+export function TelaAjustes({ aj, salvar, sair }) {
   const [permissao, setPermissao] = useState(() => window.Notification?.permission)
   const foto = (campo, max) => async (e) => e.target.files[0] && salvar({ [campo]: await reduzir(e.target.files[0], max) })
   const escala = aj.escala || 100
   return (
     <div className="space-y-3">
-      <section className="cartao space-y-2">
-        <div className="flex items-center gap-3">
-          <img src={aj.foto || auth.currentUser.photoURL} alt="" referrerPolicy="no-referrer" className="size-12 rounded-full object-cover" />
-          <b className="min-w-0 flex-1 truncate">{nome}</b>
-          <button aria-label="Editar perfil" aria-expanded={editando} onClick={() => setEditando(!editando)} className="size-9 rounded-full bg-black/5 dark:bg-white/10">✎</button>
-        </div>
-        {editando && (
-          <>
-            <input key={nome} defaultValue={nome} aria-label="Nome" className="campo" onBlur={(e) => salvar({ nome: e.target.value.trim() })} />
-            <label className="block text-blue-500">Trocar foto<input type="file" accept="image/*" className="hidden" onChange={foto('foto', 200)} /></label>
-          </>
-        )}
-      </section>
       <section className="cartao space-y-3">
         <Switch rotulo="Menu lateral como Dock (computador)" ligado={!!aj.dock} mudar={(v) => salvar({ dock: v })} />
         <Switch rotulo="Modo escuro" ligado={aj.tema === 'dark'} mudar={(v) => salvar({ tema: v ? 'dark' : 'light', dinamico: false })} />
@@ -58,6 +45,7 @@ export function TelaAjustes({ aj, salvar, nome, sair }) {
         <button onClick={() => ativarPush().then(setPermissao).catch((e) => alert(e.message))} className="text-blue-500">{permissao === 'granted' ? 'Notificações ativas · registrar de novo' : 'Ativar notificações neste aparelho'}</button>
         {permissao === 'denied' && <p className="text-sm opacity-60">As notificações estão bloqueadas nas configurações do navegador.</p>}
       </section>
+      <Aparencia aj={aj} salvar={salvar} />
       <section className="cartao">
         <h2 className="mb-2 font-semibold">Fundo</h2>
         <div className="flex flex-wrap gap-3">

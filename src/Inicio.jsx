@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import Mural from './Mural'
 import { useLista } from './data'
 import { FRASES, TEMPO_DE_CADA_FRASE } from './frases'
 
@@ -43,7 +42,6 @@ export default function Inicio({ uid, nome, ir }) {
           <strong className="mt-1 block text-3xl">{prox.titulo}</strong>
         </button>
       )}
-      <Mural nome={nome} />
       <div className="mt-auto space-y-4">
       <blockquote key={n} className="surgir ml-auto max-w-sm text-right text-lg italic opacity-80">
         “{FRASES[n].texto}”

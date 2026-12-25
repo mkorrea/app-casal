@@ -19,6 +19,7 @@ export default function Dock({ areas, area, ir }) {
           <button data-icone aria-label={a.nome} onClick={() => ir(id)} className={`grid size-[48px] shrink-0 place-items-center rounded-[28%] bg-gradient-to-b text-white shadow-md ${a.cor || 'from-indigo-400 to-violet-600'}`}>
             <svg viewBox="0 0 24 24" className="size-1/2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={a.icone} /></svg>
           </button>
+          {!!a.selo && <span className="pointer-events-none absolute -top-1 -right-1 rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">{a.selo}</span>}
           <span className={`mt-0.5 size-1 rounded-full bg-current ${area === id ? '' : 'opacity-0'}`} />
         </div>
       ))}
