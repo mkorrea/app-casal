@@ -4,6 +4,10 @@ import { auth, google, EMAILS } from './firebase'
 import BarraTopo from './BarraTopo'
 import Dock from './Dock'
 import Contas from './Contas'
+import MeuPerfil from './MeuPerfil'
+import { useLista } from './data'
+import { doc, setDoc } from 'firebase/firestore'
+import { db } from './firebase'
 import Avisos from './Avisos'
 import Quadro from './Quadro'
 import Fundo from './Fundo'
@@ -22,12 +26,13 @@ import { Ingredientes, Receitas } from './Fitness'
 import { useAjustes } from './hooks/useAjustes'
 
 const AREAS = {
-  inicio: { nome: 'Início', icone: 'M3 11l9-8 9 8M5 10v10h14V10', abas: [] },
-  casal: { nome: 'Casal', cor: 'from-pink-400 to-rose-600', icone: 'M12 21S3 15 3 8.5A4.5 4.5 0 0 1 12 6a4.5 4.5 0 0 1 9 2.500C21 15 12 21 12 21Z', abas: ['Compras', 'Contas', 'Tarefas', 'Agenda', 'Notas'] },
-  pessoal: { nome: 'Pessoal', cor: 'from-sky-400 to-blue-600', icone: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 9c0-4 4-6 8-6s8 2 8 6', abas: ['Tarefas', 'Notas', 'Interesses'] },
-  fitness: { nome: 'Fitness', cor: 'from-lime-400 to-green-600', icone: 'M3 12h4l3-8 4 16 3-8h4', abas: ['Receitas', 'Ingredientes'] },
-  cinema: { nome: 'Cinema', cor: 'from-amber-400 to-orange-600', icone: 'M4 5h16v14H4V5Zm4 0v14m8-14v14M4 9.5h4m8 0h4M4 14.5h4m8 0h4', abas: [] },
-  ajustes: { nome: 'Ajustes', cor: 'from-gray-400 to-gray-600', icone: 'M4 7h10m4 0h2M4 17h2m4 0h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4ZM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z', abas: [] },
+  inicio: { nome: 'Início', icone: 'M3 11.5 12 4l9 7.5M5.5 10v10H10v-5.500h4V20h4.500V10', abas: [] },
+  casal: { nome: 'Casal', cor: 'from-pink-400 to-rose-600', icone: 'M12 20s-8-4.800-8-10.600a4.200 4.200 0 0 1 8-1.800 4.200 4.200 0 0 1 8 1.800C20 15.200 12 20 12 20Z', abas: ['Compras', 'Contas', 'Tarefas', 'Agenda', 'Notas'] },
+  pessoal: { nome: 'Pessoal', cor: 'from-sky-400 to-blue-600', icone: 'M12 11a3.800 3.800 0 1 0 0-7.600 3.800 3.800 0 0 0 0 7.600ZM4.500 20.500c.6-4 3.6-6 7.500-6s6.9 2 7.500 6', abas: ['Tarefas', 'Notas', 'Interesses'] },
+  fitness: { nome: 'Fitness', cor: 'from-lime-400 to-green-600', icone: 'M3 10v4M6.500 7v10M6.500 12h11M17.500 7v10M21 10v4', abas: ['Receitas', 'Ingredientes'] },
+  cinema: { nome: 'Cinema', cor: 'from-amber-400 to-orange-600', icone: 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Zm5 4v6l5-3Z', abas: [] },
+  perfil: { nome: 'Perfil', cor: 'from-rose-400 to-pink-600', icone: 'M12 21.500a9.500 9.500 0 1 0 0-19 9.500 9.500 0 0 0 0 19Zm0-8.500a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5.500 5.500c1.200-2.300 3.200-3.500 5.500-3.500s4.3 1.2 5.500 3.500', abas: [] },
+  ajustes: { nome: 'Ajustes', cor: 'from-gray-400 to-gray-600', icone: 'M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.1 2.1M16.600 16.600l2.1 2.1M5.300 18.700l2.1-2.1M16.600 7.400l2.1-2.1', abas: [] },
 }
 
 export default function App() {
@@ -36,6 +41,10 @@ export default function App() {
   const [aba, setAba] = useState('Compras')
   const [erro, setErro] = useState('')
   const [aj, salvarAj, pronto] = useAjustes(user?.uid)
+  const mural = useLista(user ? 'casal/dados/mural' : null)
+  useEffect(() => {
+    if (user && pronto) setDoc(doc(db, 'casal', 'dados', 'perfis', user.uid), { nome: aj.nome || user.displayName?.split(' ')[0] || '', foto: aj.foto || user.photoURL || '' }, { merge: true }).catch(console.error)
+  }, [user, pronto, aj.nome, aj.foto])
   const [max, setMax] = useState(false)
   const [min, setMin] = useState(false)
   const ir = (a, b) => { setMin(false); setArea(a); setAba(b ?? AREAS[a].abas[0]) }
@@ -75,6 +84,7 @@ export default function App() {
     Ingredientes: <Ingredientes />,
   }
 
+  const areas = { ...AREAS, perfil: { ...AREAS.perfil, selo: user ? mural.itens.filter((m) => m.de !== user.uid && !m.lido).length : 0 } }
   const ponto = 'size-3 rounded-full hover:brightness-90'
   const sinais = (
     <div className="flex gap-2">
@@ -97,18 +107,18 @@ export default function App() {
         )}
       </div>
       {user && (
-        <div className={`flex h-dvh items-center justify-center md:pt-8 ${aj.dock ? 'md:pb-22' : ''}`}>
+        <div className={`flex h-dvh items-center justify-center md:pt-8 ${aj.dock ? 'md:pb-[88px]' : ''}`}>
           <BarraTopo areas={AREAS} ir={ir} />
           <Avisos />
-          {aj.dock && <Dock areas={AREAS} area={area} ir={ir} />}
+          {aj.dock && <Dock areas={areas} area={area} ir={ir} />}
           <div className={`glass flex h-full w-full flex-col overflow-hidden md:flex-row transition-all duration-500 ${min ? 'md:pointer-events-none md:invisible md:translate-y-1/2 md:scale-50 md:opacity-0' : ''} ${max ? 'md:h-full md:w-full' : 'janela md:h-[min(800px,96%)] md:w-[min(1180px,94vw)]'}`}>
-            <nav className={`${aj.dock ? 'md:hidden!' : ''} order-last flex shrink-0 justify-around border-t border-current/10 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:order-first md:w-52 md:flex-col md:justify-start md:gap-1 md:border-t-0 md:border-r md:p-3 md:overflow-y-auto`}>
+            <nav className={`${aj.dock ? 'md:!hidden' : ''} order-last flex shrink-0 justify-around border-t border-current/10 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:order-first md:w-52 md:flex-col md:justify-start md:gap-1 md:border-t-0 md:border-r md:p-3 md:overflow-y-auto`}>
               <div className="mb-4 hidden md:block">{sinais}</div>
-              {Object.entries(AREAS).map(([id, a]) => (
+              {Object.entries(areas).map(([id, a]) => (
                 <div key={id} className="md:shrink-0">
                 <button onClick={() => { setArea(id); setAba(a.abas[0]) }} className={`flex w-full flex-col items-center gap-1 rounded-lg px-2 py-1 text-[11px] md:flex-row md:gap-3 md:text-sm ${area === id ? 'font-semibold text-blue-500 md:bg-blue-500 md:text-white' : 'opacity-70'}`}>
                   <svg viewBox="0 0 24 24" className="size-6 md:size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={a.icone} /></svg>
-                  {a.nome}
+                  {a.nome}{!!a.selo && <b className="rounded-full bg-red-500 px-1.5 text-[10px] text-white md:ml-auto">{a.selo}</b>}
                 </button>
                 {a.abas.length > 1 && (
                   <div className="hidden md:block">
@@ -133,7 +143,7 @@ export default function App() {
               </div>
             )}
 
-            {area === 'cinema' ? <Cinema /> : area === 'inicio' ? <Inicio uid={user.uid} nome={nome} ir={(a, b) => { setArea(a); setAba(b) }} /> : area === 'ajustes' ? (
+            {area === 'perfil' ? <MeuPerfil salvar={salvarAj} /> : area === 'cinema' ? <Cinema /> : area === 'inicio' ? <Inicio uid={user.uid} nome={nome} ir={(a, b) => { setArea(a); setAba(b) }} /> : area === 'ajustes' ? (
               <div className="space-y-4"><TelaAjustes aj={aj} salvar={salvarAj} nome={nome} sair={() => signOut(auth)} /><Instalar /></div>
             ) : telas[aba]}
             </main>

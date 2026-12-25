@@ -5,7 +5,7 @@ import { db } from './firebase'
 export function useLista(caminho) {
   const [itens, setItens] = useState([])
   const [erro, setErro] = useState('')
-  useEffect(() => onSnapshot(collection(db, caminho), (s) => {
+  useEffect(() => !caminho ? undefined : onSnapshot(collection(db, caminho), (s) => {
     setItens(s.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
       .sort((a, b) => (a.criado?.seconds || 0) - (b.criado?.seconds || 0)))
   }, (e) => setErro(e.code)), [caminho])

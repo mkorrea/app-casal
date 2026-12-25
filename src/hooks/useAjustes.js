@@ -45,5 +45,15 @@ export function useAjustes(uid) {
     ).catch((e) => alert(`Não foi possível salvar: ${e.code}`))
   }
 
+  useEffect(() => {
+    const estilo = document.documentElement.style
+    const definir = (nome, valor) => (valor ? estilo.setProperty(nome, valor) : estilo.removeProperty(nome))
+    definir('--color-blue-500', aj.destaque)
+    // a cor escolhida é misturada ao fundo para o texto continuar legível nos dois temas
+    definir('--tom', aj.tom && `color-mix(in srgb, ${aj.tom} 22%, var(--janela-base))`)
+    definir('--transparencia', `${aj.transparencia ?? 35}%`)
+    definir('--desfoque', `${aj.desfoque ?? 40}px`)
+  }, [aj.destaque, aj.tom, aj.transparencia, aj.desfoque])
+
   return [aj, salvar, carregado === uid]
 }

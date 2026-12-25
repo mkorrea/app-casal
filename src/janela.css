@@ -1,0 +1,36 @@
+/* janela no estilo do macOS Tahoe */
+html { --vidro: 72%; --vidro-pagina: 100%; --conteudo: light-dark(#ffffff, #1e1e1f); --lateral: light-dark(#eef1f3, #2c2c2f); --azul: light-dark(#2f7cf6, #0a84ff); }
+
+html body .glass:has(> nav) { background: color-mix(in srgb, var(--conteudo) var(--vidro), transparent); backdrop-filter: blur(40px) saturate(180%); }
+html body .glass > nav { background: color-mix(in srgb, var(--lateral) var(--vidro), transparent); }
+html body .glass > main { background: transparent; }
+html body .menu-barra, html body .dock { background: color-mix(in srgb, var(--lateral) var(--vidro), transparent); }
+html body .glass [role=switch][aria-checked=true] { background: var(--azul); }
+
+@media (min-width: 768px) {
+  html body .glass.janela { border: 0; border-radius: 26px; box-shadow: 0 0 0 .5px light-dark(rgb(0 0 0 / .2), rgb(0 0 0 / .8)), inset 0 0 0 .5px light-dark(rgb(255 255 255 / .6), rgb(255 255 255 / .18)), 0 24px 70px 0 rgb(0 0 0 / .38); }
+
+  html body .glass > nav { width: 220px; margin: 8px; padding: 14px 10px 10px; gap: 2px; border: 1px solid transparent; background: transparent; }
+  /* o painel flutuante fica na página aberta */
+  html body .glass > main { margin: 8px 8px 8px 0; background: color-mix(in srgb, var(--lateral) var(--vidro-pagina), transparent); border: 1px solid light-dark(rgb(0 0 0 / .06), rgb(255 255 255 / .09)); border-radius: 19px; box-shadow: 0 6px 20px rgb(0 0 0 / .07); }
+  html body .glass > nav[class*="hidden"] ~ main { margin-left: 8px; }
+  html body .glass > nav .size-3 { width: 14px; height: 14px; }
+  html body .glass > nav div:has(> .size-3) { gap: 9px; padding-left: 4px; }
+  html body .glass > nav button:not(.size-3):not(.topo) { min-height: 32px; gap: 9px; padding-block: 4px; border-radius: 10px; font-size: 13.5px; font-weight: 400; }
+  html body .glass > nav button:not(.topo) svg { stroke-width: 2.2; width: 20px; height: 20px; padding: 3px; border-radius: 6px; background: light-dark(#2f2f31, #58585c); color: #fff; }
+  html body .glass > nav > div:nth-of-type(2) svg { background: #0a84ff; }
+  html body .glass > nav > div:nth-of-type(3) svg { background: #ff375f; }
+  html body .glass > nav > div:nth-of-type(4) svg { background: #5e5ce6; }
+  html body .glass > nav > div:nth-of-type(5) svg { background: #30b158; }
+  html body .glass > nav > div:nth-of-type(6) svg { background: #ff9f0a; }
+  html body .glass > nav > div:nth-of-type(7) svg { background: #64a8c8; }
+  html body .glass > nav > div:nth-of-type(8) svg { background: #8e8e93; }
+  html body .glass > nav button.text-blue-500 { background: var(--azul); color: #fff; font-weight: 500; }
+
+  html body .glass > main { padding: 14px 22px 22px; }
+  html body .glass > main > header > div > img { width: 34px; height: 34px; }
+  html body .glass > main > header { min-height: 42px; margin-bottom: 14px; }
+  html body .glass > main > header h1 { font-size: 15px; font-weight: 700; letter-spacing: 0; }
+  html body .glass > main h3 { font-size: 13px; font-weight: 700; }
+  html body .glass > main .cartao { background: light-dark(rgb(0 0 0 / .032), rgb(255 255 255 / .045)); border: 1px solid light-dark(rgb(0 0 0 / .035), rgb(255 255 255 / .06)); border-radius: 14px; }
+}

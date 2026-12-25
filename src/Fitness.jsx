@@ -41,14 +41,14 @@ export function Folha({ fechar, children }) {
   )
 }
 
-function Nova({ base, salvar }) {
-  const [tipo, setTipo] = useState(TIPOS[0])
+function Nova({ base, salvar, inicial }) {
+  const [tipo, setTipo] = useState(inicial?.tipo || TIPOS[0])
   const [sel, setSel] = useState('')
   const [q, setQ] = useState('')
-  const [itens, setItens] = useState([])
-  const [porc, setPorc] = useState('1')
+  const [itens, setItens] = useState(inicial?.ingredientes || [])
+  const [porc, setPorc] = useState(String(inicial?.porcoes || 1))
   const [ver, setVer] = useState(false)
-  const [foto, setFoto] = useState('')
+  const [foto, setFoto] = useState(inicial?.foto || '')
   const ing = base.find((i) => i.nome === sel)
   const incluir = () => {
     if (!ing || !(+q > 0)) return
@@ -62,7 +62,7 @@ function Nova({ base, salvar }) {
   }
   return (
     <form onSubmit={enviar} className="clear-both space-y-3 pt-3">
-      <input name="nome" required placeholder="Nome da receita" className="campo" />
+      <input name="nome" defaultValue={inicial?.nome} required placeholder="Nome da receita" className="campo" />
       <Seletor valor={tipo} mudar={setTipo} opcoes={TIPOS} />
       <div className="text-sm">Porções<Numero name="porcoes" rotulo="Porções" valor={porc} mudar={setPorc} /></div>
       {!base.length && <p className="text-sm">Cadastre primeiro na aba Ingredientes.</p>}
@@ -84,7 +84,7 @@ function Nova({ base, salvar }) {
         </p>
       ))}
       <p className="font-semibold">Total: {Math.round(itens.reduce((s, i) => s + i.kcal, 0))} kcal</p>
-      <textarea name="preparo" rows={4} required placeholder="Modo de preparo, um passo por linha" className="campo" />
+      <textarea name="preparo" defaultValue={inicial?.preparo} rows={4} required placeholder="Modo de preparo, um passo por linha" className="campo" />
       <label className="cartao block text-blue-500">{foto ? 'Foto escolhida' : 'Adicionar foto (opcional)'}<input type="file" accept="image/*" className="hidden" onChange={async (e) => e.target.files[0] && setFoto(await reduzir(e.target.files[0], 700))} /></label>
       <button disabled={!itens.length} className="botao w-full disabled:opacity-40">Salvar receita</button>
     </form>
@@ -99,7 +99,7 @@ export function Receitas() {
   const [aberta, setAberta] = useState(null)
   const [nova, setNova] = useState(false)
   const [estado, setEstado] = useState('')
-  const todas = [...minhas.itens.map((r) => ({ tipo: 'Lanche', preparo: '', propria: true, ...r })), ...RECEITAS].map((r) => {
+  const todas = [...minhas.itens.map((r) => ({ tipo: 'Lanche', preparo: '', propria: true, ...r })), ...RECEITAS.filter((r) => !minhas.itens.some((m) => m.id === r.id))].map((r) => {
     const ingredientes = r.ingredientes.map((i) => {
       const un = i.un || 'g'
       const b = base.itens.find((x) => x.nome === i.nome && x.un === un)
@@ -153,10 +153,11 @@ export function Receitas() {
           ) : (
             <button disabled={estado === 'enviado'} onClick={() => setEstado('escolher')} className="botao mt-5 w-full disabled:opacity-60">{estado === 'enviado' ? 'Adicionado às compras' : 'Adicionar às compras'}</button>
           )}
+          <button onClick={() => { setNova(aberta); setAberta(null) }} className="mt-3 w-full text-blue-500">Editar receita</button>
           {aberta.propria && <button onClick={() => { if (estado !== 'apagar') return setEstado('apagar'); minhas.del(aberta.id); setAberta(null) }} className="mt-3 w-full text-red-500">{estado === 'apagar' ? 'Toque de novo para apagar' : 'Apagar receita'}</button>}
         </Folha>
       )}
-      {nova && <Folha fechar={() => setNova(false)}><Nova base={base.itens} salvar={(d) => { minhas.add(d); setNova(false) }} /></Folha>}
+      {nova && <Folha fechar={() => setNova(false)}><Nova base={base.itens} inicial={nova.id ? nova : undefined} salvar={(d) => { if (nova.id) minhas.salvar(nova.id, d); else minhas.add(d); setNova(false) }} /></Folha>}
     </div>
   )
 }
