@@ -55,7 +55,7 @@ export default function Dock({ areas, area, ir }) {
               {a.abas.length > 1 && a.abas.map((b) => <button key={b} onClick={() => ir(id, b)} className="block w-full rounded-md px-3 py-1 text-left hover:bg-blue-500 hover:text-white">{b}</button>)}
             </div>
           </div>
-          <button data-icone style={{ borderRadius: '24%', boxShadow: 'none' }} aria-label={a.nome} onClick={() => ir(id)} className="size-[52px] shrink-0 drop-shadow-md active:brightness-75">
+          <button data-icone style={{ borderRadius: '24%', boxShadow: 'none' }} aria-label={a.nome} onClick={() => ir(id)} className="size-13 shrink-0 drop-shadow-md active:brightness-75">
             <Icone id={id} />
           </button>
           {!!a.selo && <span className="pointer-events-none absolute -top-1 -right-1 rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">{a.selo}</span>}

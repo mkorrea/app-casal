@@ -31,7 +31,7 @@ export default function Interesses({ caminho }) {
   return (
     <div className="space-y-4">
       <form onSubmit={criar} className="flex gap-2">
-        <input name="nome" placeholder="O que você quer?" aria-label="Nome do produto" className="campo !rounded-full" />
+        <input name="nome" placeholder="O que você quer?" aria-label="Nome do produto" className="campo rounded-full!" />
         <button className="botao shrink-0">Adicionar</button>
       </form>
       {lista.erro && <p role="alert" className="text-red-500">Erro: {lista.erro}</p>}

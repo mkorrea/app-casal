@@ -111,7 +111,7 @@ export default function App() {
         )}
       </div>
       {user && (
-        <div className={`flex h-dvh items-center justify-center md:pt-8 ${temDock ? 'md:pb-[92px]' : ''}`}>
+        <div className={`flex h-dvh items-center justify-center md:pt-8 ${temDock ? 'md:pb-23' : ''}`}>
           <BarraTopo areas={AREAS} ir={ir} />
           <Avisos />
           {temDock && <Dock areas={areas} area={area} ir={ir} />}
