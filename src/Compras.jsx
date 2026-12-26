@@ -1,8 +1,7 @@
 import { useState } from 'react'
-import { useLista } from './data'
 import Seletor from './Seletor'
 import Numero from './Numero'
-import { Indice, useGrupos } from './Grupos'
+import { Indice, useCompras, useGrupos } from './Grupos'
 import Listas from './Listas'
 import { X } from 'lucide-react'
 
@@ -42,7 +41,7 @@ function detectar(nome) {
 const Icone = ({ d }) => <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
 
 export default function Compras() {
-  const tudo = useLista('casal/dados/compras')
+  const tudo = useCompras()
   const [atual, setAtual] = useState(null)
   const { todos } = useGrupos()
   const lista = { ...tudo, itens: tudo.itens.filter((i) => (i.lista || '') === atual), add: (d) => tudo.add({ ...d, lista: atual }) }
@@ -103,7 +102,7 @@ export default function Compras() {
               <li key={i.id} className={`flex items-center rounded-2xl transition hover:shadow-md ${i.feito ? 'bg-green-500/15' : 'bg-white/60 hover:bg-white dark:bg-white/10 dark:hover:bg-white/15'}`}>
                 <button aria-pressed={i.feito} onClick={() => lista.set(i.id, { feito: !i.feito })} className="flex min-w-0 flex-1 items-center gap-3 p-2.5 text-left">
                   <span className={`grid size-9 shrink-0 place-items-center rounded-full ${i.feito ? 'bg-green-500 text-white' : 'bg-black/5 dark:bg-white/10'}`}>{i.feito ? '✓' : <Icone d={CATS[nome]?.[0]} />}</span>
-                  <span className={`wrap-break-words ${i.feito ? 'line-through opacity-50' : 'font-medium'}`}>{i.texto}</span>
+                  <span className={`wrap-break-word ${i.feito ? 'line-through opacity-50' : 'font-medium'}`}>{i.texto}</span>
                   <span className="ml-auto shrink-0 rounded-full bg-blue-500 px-2.5 py-0.5 text-sm font-bold text-white">{i.qtd || 1}×</span>
                 </button>
                 <button aria-label={`Editar ${i.texto}`} onClick={() => setEdit({ id: i.id, texto: i.texto, qtd: i.qtd || 1 })} className="size-8 rounded-full opacity-50 hover:bg-blue-500/15 hover:opacity-100">✎</button>
@@ -115,7 +114,7 @@ export default function Compras() {
           </ul>
         </section>
       ))}
-      <Listas compras={lista} />
+      <Listas compras={lista} pessoal={todos.find((g) => g.id === atual)?.pessoal} />
     </div>
   )
 }

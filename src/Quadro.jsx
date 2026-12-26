@@ -2,9 +2,11 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLista } from './data'
 import { Folha } from './Fitness'
+import './scrollbar.css'
 
 const CORES = ['#8e8e93', '#ff453a', '#ff9f0a', '#30d158', '#0a84ff', '#bf5af2', '#ff375f']
-const PADRAO = [{ id: 'todo', nome: 'A fazer', cor: '#0a84ff' }, { id: 'doing', nome: 'Fazendo', cor: '#ff9f0a' }, { id: 'done', nome: 'Feito', cor: '#30d158' }]
+// blocos antigos: só aparecem enquanto ainda tiverem cartões
+const ANTIGOS = [{ id: 'todo', nome: 'A fazer', cor: '#0a84ff' }, { id: 'doing', nome: 'Fazendo', cor: '#ff9f0a' }, { id: 'done', nome: 'Feito', cor: '#30d158' }]
 const DATAS = ['Atrasadas', 'Hoje', 'Próximos 7 dias', 'Depois', 'Sem data', 'Concluídas']
 const dia = (n = 0) => new Date(Date.now() + n * 864e5).toLocaleDateString('sv')
 const porData = (t) => t.feito ? 'Concluídas' : !t.data ? 'Sem data' : t.data < dia() ? 'Atrasadas' : t.data === dia() ? 'Hoje' : t.data <= dia(7) ? 'Próximos 7 dias' : 'Depois'
@@ -30,19 +32,21 @@ export default function Quadro({ caminho }) {
   const [bloco, setBloco] = useState(null)
   const [sobre, setSobre] = useState(null)
 
-  const colunas = [...PADRAO.map((p) => ({ ...p, ...extras.itens.find((c) => c.id === p.id) })), ...extras.itens.filter((c) => !PADRAO.some((p) => p.id === c.id))].sort((a, b) => (a.pos ?? 99) - (b.pos ?? 99))
-  const colDe = (t) => colunas.some((c) => c.id === t.coluna) ? t.coluna : t.feito ? 'done' : 'todo'
+  const proprias = extras.itens.filter((c) => !ANTIGOS.some((a) => a.id === c.id))
+  const colDe = (t) => proprias.some((c) => c.id === t.coluna) || ANTIGOS.some((a) => a.id === t.coluna) ? t.coluna : t.feito ? 'done' : 'todo'
+  const antigos = ANTIGOS.filter((a) => lista.itens.some((t) => colDe(t) === a.id)).map((a) => ({ ...a, ...extras.itens.find((c) => c.id === a.id) }))
+  const colunas = [...antigos, ...proprias].sort((a, b) => (a.pos ?? 99) - (b.pos ?? 99))
   const visiveis = lista.itens.filter((t) => t.texto.toLowerCase().includes(busca.toLowerCase())).sort((a, b) => ordem(a) - ordem(b))
   const blocos = vista === 'Quadro'
     ? colunas.map((c) => ({ ...c, cards: visiveis.filter((t) => colDe(t) === c.id) }))
-    : DATAS.map((d) => ({ id: d, nome: d, cor: d === 'Atrasadas' ? '#ff453a' : '#0a84ff', cards: visiveis.filter((t) => porData(t) === d) })).filter((b) => b.cards.length)
+    : DATAS.map((d) => ({ id: d, nome: d, cor: d === 'Atrasadas' ? '#ff453a' : '#0a84ff', cards: visiveis.filter((t) => porData(t) === d).sort((a, b) => `${a.data}${a.hora || '99'}`.localeCompare(`${b.data}${b.hora || '99'}`)) })).filter((b) => b.cards.length)
 
   const mover = (id, col, antes) => {
     if (id === antes) return
     const l = lista.itens.filter((t) => t.id !== id && colDe(t) === col).sort((a, b) => ordem(a) - ordem(b))
     const i = l.findIndex((t) => t.id === antes)
     const o = i < 0 ? new Date().getTime() : i === 0 ? ordem(l[0]) - 1000 : (ordem(l[i - 1]) + ordem(l[i])) / 2
-    lista.set(id, { coluna: col, feito: col === 'done', ordem: o })
+    lista.set(id, { coluna: col, ordem: o })
   }
   const pegar = (e, t) => {
     moveu.current = false
@@ -92,23 +96,40 @@ export default function Quadro({ caminho }) {
   const criar = (e, col) => {
     e.preventDefault()
     const texto = e.target.texto.value.trim()
-    if (texto) lista.add({ texto, coluna: col, feito: col === 'done', ordem: new Date().getTime() })
+    if (texto) lista.add({ texto, coluna: col, feito: false, ordem: new Date().getTime() })
     e.target.reset()
   }
   const salvar = () => {
     if (!edit.texto.trim()) return
-    const { id, texto, desc = '', data = '', cor = '', coluna } = edit
-    lista.set(id, { texto: texto.trim(), desc, data, cor, coluna, feito: coluna === 'done' })
+    const { id, texto, desc = '', data = '', hora = '', cor = '', coluna } = edit
+    // horário sem data vale para hoje
+    lista.set(id, { texto: texto.trim(), desc, data: data || (hora ? dia() : ''), hora, cor, coluna })
     setEdit(null)
   }
   const apagarBloco = (c) => {
     if (apagar !== c.id) return setApagar(c.id)
-    c.cards.forEach((t) => mover(t.id, 'todo'))
+    const destino = colunas.find((x) => x.id !== c.id)
+    lista.itens.filter((t) => colDe(t) === c.id).forEach((t) => destino ? lista.set(t.id, { coluna: destino.id }) : lista.del(t.id))
     extras.del(c.id)
+    setApagar('')
   }
 
+  const cartao = (t) => (
+              <div key={t.id} data-card={t.id} role="button" tabIndex={0} onPointerDown={(e) => pegar(e, t)} onPointerMove={arrastar} onPointerUp={soltar} onPointerCancel={() => setDrag(null)}
+                onClick={() => !moveu.current && setEdit({ ...t, coluna: colDe(t) })} onKeyDown={(e) => e.key === 'Enter' && setEdit({ ...t, coluna: colDe(t) })}
+                style={{ borderColor: t.cor || 'transparent' }} className={`flex cursor-pointer items-start gap-2 rounded-xl border-l-4 bg-white p-2.5 text-sm shadow-sm select-none hover:shadow-md dark:bg-white/15 ${drag?.id === t.id ? 'opacity-40' : ''}`}>
+                <button aria-label="Concluir" onClick={(e) => { e.stopPropagation(); lista.set(t.id, { feito: !t.feito, coluna: colDe(t) }) }} className={`grid size-5 shrink-0 place-items-center rounded-full border-2 text-[10px] text-white ${t.feito ? 'border-blue-500 bg-blue-500' : 'border-neutral-400 bg-white hover:border-blue-500 hover:bg-blue-100 dark:bg-transparent dark:hover:bg-blue-500/25'}`}>{t.feito && '✓'}</button>
+                <span className="min-w-0 flex-1 wrap-break-word">
+                  <span className={t.feito ? 'line-through opacity-50' : ''}>{t.texto}</span>
+                  {(t.data || t.hora) && <small className={`block ${!t.feito && t.data && t.data <= dia() ? 'font-semibold text-red-500' : 'opacity-50'}`}>{[t.data?.split('-').reverse().join('/'), t.hora].filter(Boolean).join(' às ')}</small>}
+                  {t.desc && <small className="block truncate opacity-50">{t.desc}</small>}
+                </span>
+                {vista === 'Quadro' && <span data-alca aria-hidden="true" className="cursor-grab touch-none px-1 opacity-40">⠿</span>}
+              </div>
+  )
+
   return (
-    <div className="space-y-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div className="flex flex-wrap gap-2">
         <div className="flex rounded-xl bg-black/10 p-1 dark:bg-white/10">
           {['Quadro', 'Por data'].map((v) => <button key={v} onClick={() => setVista(v)} className={`rounded-lg px-3 py-1 text-sm ${vista === v ? 'bg-white shadow dark:bg-white/20' : 'opacity-60'}`}>{v}</button>)}
@@ -116,7 +137,8 @@ export default function Quadro({ caminho }) {
         <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar" className="campo flex-1 basis-32" />
       </div>
       {(lista.erro || extras.erro) && <p role="alert" className="text-red-500">Erro: {lista.erro || extras.erro}</p>}
-      <div ref={quadro} className="flex items-start gap-3 overflow-x-auto pb-4">
+      {vista === 'Quadro' && !colunas.length && <p className="text-sm opacity-50">Crie um bloco para começar.</p>}
+      <div ref={quadro} className="-mb-4 flex min-h-0 flex-1 items-start gap-3 overflow-auto pb-2 md:-mb-5">
         {blocos.map((c) => (
           <div key={c.id} data-col={vista === 'Quadro' ? c.id : undefined} className={`w-64 shrink-0 space-y-2 rounded-2xl bg-black/5 p-2 transition dark:bg-white/5 ${bloco === c.id ? 'opacity-50' : ''} ${bloco && sobre === c.id && bloco !== c.id ? 'ring-2 ring-blue-500' : ''}`}>
             <div className="flex items-center gap-2 px-1">
@@ -124,23 +146,17 @@ export default function Quadro({ caminho }) {
               <button aria-label="Mudar cor do bloco" disabled={vista !== 'Quadro'} onClick={() => extras.salvar(c.id, { cor: CORES[(CORES.indexOf(c.cor) + 1) % CORES.length] })} style={{ background: c.cor }} className="size-3 shrink-0 rounded-full" />
               <input key={c.nome} defaultValue={c.nome} readOnly={vista !== 'Quadro'} aria-label="Nome do bloco" onBlur={(e) => e.target.value.trim() && e.target.value !== c.nome && extras.salvar(c.id, { nome: e.target.value.trim() })} className="w-full min-w-0 bg-transparent font-semibold outline-none" />
               <span className="text-xs opacity-50">{c.cards.length}</span>
-              {vista === 'Quadro' && !PADRAO.some((p) => p.id === c.id) && <button onClick={() => apagarBloco(c)} className="text-red-500">{apagar === c.id ? 'Apagar?' : '×'}</button>}
+              {vista === 'Quadro' && <button aria-label="Apagar bloco" onClick={() => apagarBloco(c)} className="shrink-0 text-red-500">{apagar === c.id ? (colunas.length === 1 && c.cards.length ? 'Apagar tudo?' : 'Apagar?') : '×'}</button>}
             </div>
-            {c.cards.map((t) => (
-              <div key={t.id} data-card={t.id} role="button" tabIndex={0} onPointerDown={(e) => pegar(e, t)} onPointerMove={arrastar} onPointerUp={soltar} onPointerCancel={() => setDrag(null)}
-                onClick={() => !moveu.current && setEdit({ ...t, coluna: colDe(t) })} onKeyDown={(e) => e.key === 'Enter' && setEdit({ ...t, coluna: colDe(t) })}
-                style={{ borderColor: t.cor || 'transparent' }} className={`flex cursor-pointer items-start gap-2 rounded-xl border-l-4 bg-white p-2.5 text-sm shadow-sm select-none hover:shadow-md dark:bg-white/15 ${drag?.id === t.id ? 'opacity-40' : ''}`}>
-                <button aria-label="Concluir" onClick={(e) => { e.stopPropagation(); mover(t.id, t.feito ? 'todo' : 'done') }} className={`grid size-5 shrink-0 place-items-center rounded-full border-2 text-[10px] text-white ${t.feito ? 'border-blue-500 bg-blue-500' : 'border-current/25'}`}>{t.feito && '✓'}</button>
-                <span className="min-w-0 flex-1 wrap-break-word">
-                  <span className={t.feito ? 'line-through opacity-50' : ''}>{t.texto}</span>
-                  {t.data && <small className={`block ${!t.feito && t.data <= dia() ? 'font-semibold text-red-500' : 'opacity-50'}`}>{t.data.split('-').reverse().join('/')}</small>}
-                  {t.desc && <small className="block truncate opacity-50">{t.desc}</small>}
-                </span>
-                {vista === 'Quadro' && <span data-alca aria-hidden="true" className="cursor-grab touch-none px-1 opacity-40">⠿</span>}
-              </div>
-            ))}
+            {c.cards.filter((t) => vista !== 'Quadro' || !t.feito).map(cartao)}
             {vista === 'Quadro' && (
               <form onSubmit={(e) => criar(e, c.id)}><input name="texto" placeholder="+ Adicionar cartão" aria-label={`Novo cartão em ${c.nome}`} className="w-full rounded-xl bg-transparent px-2 py-1.5 text-sm outline-none focus:bg-white dark:focus:bg-white/15" /></form>
+            )}
+            {vista === 'Quadro' && c.cards.some((t) => t.feito) && (
+              <>
+                <hr className="mx-2 border-neutral-400/40" />
+                {c.cards.filter((t) => t.feito).map(cartao)}
+              </>
             )}
           </div>
         ))}
@@ -156,7 +172,10 @@ export default function Quadro({ caminho }) {
           <div className="clear-both space-y-3 pt-3">
             <input value={edit.texto} onChange={(e) => setEdit({ ...edit, texto: e.target.value })} aria-label="Título" className="campo font-semibold" />
             <textarea value={edit.desc || ''} onChange={(e) => setEdit({ ...edit, desc: e.target.value })} placeholder="Descrição" rows={3} className="campo" />
-            <input type="date" value={edit.data || ''} onChange={(e) => setEdit({ ...edit, data: e.target.value })} aria-label="Data" className="campo" />
+            <div className="flex gap-2">
+              <input type="date" value={edit.data || ''} onChange={(e) => setEdit({ ...edit, data: e.target.value })} aria-label="Data" className="campo min-w-0 flex-1" />
+              <input type="time" value={edit.hora || ''} onChange={(e) => setEdit({ ...edit, hora: e.target.value })} aria-label="Horário" className="campo min-w-0 flex-1" />
+            </div>
             <div className="flex flex-wrap gap-2">
               {colunas.map((c) => <button key={c.id} onClick={() => setEdit({ ...edit, coluna: c.id })} className={`rounded-full px-3 py-1 text-sm ${edit.coluna === c.id ? 'bg-blue-500 text-white' : 'bg-black/5 dark:bg-white/10'}`}>{c.nome}</button>)}
             </div>

@@ -269,11 +269,15 @@ export default function Cinema() {
                     className="absolute top-0 left-1/2 h-full w-64 overflow-hidden rounded-[1.75rem] bg-neutral-900 text-left shadow-2xl ring-1 ring-white/20">
                     <Capa f={f} className="absolute inset-0 size-full" />
                     <span className="absolute inset-x-3 top-3 flex justify-between gap-1"><Selo tipo={f.tipo} /><Status s={f.status} /></span>
-                    <span className={`absolute inset-x-2 bottom-2 block space-y-2 rounded-3xl border border-white/20 bg-black/45 p-3 backdrop-blur-xl duration-300 ${d ? 'opacity-0' : ''}`}>
-                      <strong className="block text-lg leading-tight">{f.titulo}</strong>
-                      <span className="block text-xs opacity-70">{(f.generos || []).join(' · ')}</span>
-                      {onde(f)}
-                      <Notas f={f} />
+                    <span className={`absolute inset-x-2 bottom-2 isolate block overflow-hidden rounded-3xl border border-white/20 bg-neutral-900 transition-opacity duration-300 ${d ? 'opacity-0' : ''}`}>
+                      {/* vidro fosco feito com a própria capa desfocada: backdrop-filter falha dentro de elementos animados */}
+                      {f.capa && <img src={f.capa} alt="" aria-hidden="true" draggable="false" className="absolute inset-0 -z-10 size-full scale-150 object-cover object-bottom blur-2xl" />}
+                      <span className="block space-y-2 bg-black/50 p-3">
+                        <strong className="block text-lg leading-tight">{f.titulo}</strong>
+                        <span className="block text-xs opacity-70">{(f.generos || []).join(' · ')}</span>
+                        {onde(f)}
+                        <Notas f={f} />
+                      </span>
                     </span>
                   </button>
                 )
