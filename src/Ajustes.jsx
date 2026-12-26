@@ -32,7 +32,17 @@ export function TelaAjustes({ aj, salvar, sair }) {
   return (
     <div className="space-y-3">
       <section className="cartao space-y-3">
-        <Switch rotulo="Menu lateral como Dock (computador)" ligado={!!aj.dock} mudar={(v) => salvar({ dock: v })} />
+        <div className="hidden items-center justify-between gap-3 md:flex">Menu lateral
+          <div className="flex rounded-lg bg-black/5 p-0.5 dark:bg-white/10">
+            {[['expandido', 'Expandido'], ['colapsado', 'Recolhido']].map(([v, t]) => {
+              const ativo = ((aj.lateral || aj.menu) === 'colapsado') === (v === 'colapsado')
+              return <button key={v} aria-pressed={ativo} onClick={() => salvar({ lateral: v })} className={`rounded-md px-3 py-1 text-sm ${ativo ? 'bg-white shadow dark:bg-white/20' : 'opacity-60'}`}>{t}</button>
+            })}
+          </div>
+        </div>
+        <div className="hidden md:block">
+          <Switch rotulo="Dock" ligado={aj.dockLigado ?? (aj.menu ? aj.menu === 'dock' || aj.menu === 'ambos' : !!aj.dock)} mudar={(v) => salvar({ dockLigado: v })} />
+        </div>
         <Switch rotulo="Modo escuro" ligado={aj.tema === 'dark'} mudar={(v) => salvar({ tema: v ? 'dark' : 'light', dinamico: false })} />
         <Switch rotulo="Tema pelo horário (claro das 6h às 18h)" ligado={!!aj.dinamico} mudar={(v) => salvar({ dinamico: v })} />
         <div className="flex items-center justify-between gap-2">Tamanho da interface

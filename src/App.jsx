@@ -8,6 +8,7 @@ import MeuPerfil from './MeuPerfil'
 import { useLista } from './data'
 import { doc, setDoc } from 'firebase/firestore'
 import { db } from './firebase'
+import MenuArea from './MenuArea'
 import Avisos from './Avisos'
 import Quadro from './Quadro'
 import Fundo from './Fundo'
@@ -45,9 +46,12 @@ export default function App() {
   useEffect(() => {
     if (user && pronto) setDoc(doc(db, 'casal', 'dados', 'perfis', user.uid), { nome: aj.nome || user.displayName?.split(' ')[0] || '', foto: aj.foto || user.photoURL || '' }, { merge: true }).catch(console.error)
   }, [user, pronto, aj.nome, aj.foto])
+  const menu = (aj.lateral || aj.menu) === 'colapsado' ? 'colapsado' : 'lateral'
+  const temDock = aj.dockLigado ?? (aj.menu ? aj.menu === 'dock' || aj.menu === 'ambos' : !!aj.dock)
+  const [aberta, setAberta] = useState(false)
   const [max, setMax] = useState(false)
   const [min, setMin] = useState(false)
-  const ir = (a, b) => { setMin(false); setArea(a); setAba(b ?? AREAS[a].abas[0]) }
+  const ir = (a, b) => { setMin(false); setArea(a); setAba(b ?? (AREAS[a].abas.length > 1 ? null : AREAS[a].abas[0])) }
   // não repete o "olá" se foi visto nos últimos 10 minutos
   const [intro, setIntro] = useState(() => new Date().getTime() - Number(localStorage.getItem('ola')) > 10 * 60 * 1000)
   useEffect(() => {
@@ -107,16 +111,23 @@ export default function App() {
         )}
       </div>
       {user && (
-        <div className={`flex h-dvh items-center justify-center md:pt-8 ${aj.dock ? 'md:pb-[88px]' : ''}`}>
+        <div className={`flex h-dvh items-center justify-center md:pt-8 ${temDock ? 'md:pb-[92px]' : ''}`}>
           <BarraTopo areas={AREAS} ir={ir} />
           <Avisos />
-          {aj.dock && <Dock areas={areas} area={area} ir={ir} />}
-          <div className={`glass flex h-full w-full flex-col overflow-hidden md:flex-row transition-all duration-500 ${min ? 'md:pointer-events-none md:invisible md:translate-y-1/2 md:scale-50 md:opacity-0' : ''} ${max ? 'md:h-full md:w-full' : 'janela md:h-[min(800px,96%)] md:w-[min(1180px,94vw)]'}`}>
-            <nav className={`${aj.dock ? 'md:!hidden' : ''} order-last flex shrink-0 justify-around border-t border-current/10 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:order-first md:w-52 md:flex-col md:justify-start md:gap-1 md:border-t-0 md:border-r md:p-3 md:overflow-y-auto`}>
+          {temDock && <Dock areas={areas} area={area} ir={ir} />}
+          <div
+            onMouseMove={menu === 'colapsado' ? (e) => {
+              const x = e.clientX - e.currentTarget.getBoundingClientRect().left
+              if (x < 24) setAberta(true)
+              else if (x > 244) setAberta(false)
+            } : undefined}
+            onMouseLeave={() => setAberta(false)}
+            className={`glass flex h-full w-full flex-col overflow-hidden md:flex-row transition-all duration-500 ${min ? 'md:pointer-events-none md:invisible md:translate-y-1/2 md:scale-50 md:opacity-0' : ''} ${max ? 'md:h-full md:w-full' : 'janela md:h-[min(800px,96%)] md:w-[min(1180px,94vw)]'}`}>
+            <nav className={`${menu === 'colapsado' ? `menu-colapsado ${aberta ? 'aberto' : ''}` : ''} order-last flex shrink-0 justify-around border-t border-current/10 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] md:order-first md:w-52 md:flex-col md:justify-start md:gap-1 md:border-t-0 md:border-r md:p-3 md:overflow-y-auto`}>
               <div className="mb-4 hidden md:block">{sinais}</div>
               {Object.entries(areas).map(([id, a]) => (
                 <div key={id} className="md:shrink-0">
-                <button onClick={() => { setArea(id); setAba(a.abas[0]) }} className={`flex w-full flex-col items-center gap-1 rounded-lg px-2 py-1 text-[11px] md:flex-row md:gap-3 md:text-sm ${area === id ? 'font-semibold text-blue-500 md:bg-blue-500 md:text-white' : 'opacity-70'}`}>
+                <button onClick={() => ir(id)} className={`flex w-full flex-col items-center gap-1 rounded-lg px-2 py-1 text-[11px] md:flex-row md:gap-3 md:text-sm ${area === id ? 'font-semibold text-blue-500 md:bg-blue-500 md:text-white' : 'opacity-70'}`}>
                   <svg viewBox="0 0 24 24" className="size-6 md:size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={a.icone} /></svg>
                   {a.nome}{!!a.selo && <b className="rounded-full bg-red-500 px-1.5 text-[10px] text-white md:ml-auto">{a.selo}</b>}
                 </button>
@@ -130,22 +141,25 @@ export default function App() {
             </nav>
             <main key={area} className="flex flex-col min-h-0 min-w-0 flex-1 overflow-y-auto px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-6 md:p-7">
               <header className="mb-5 flex items-center justify-between">
-                {aj.dock && <div className="mr-4 hidden md:block">{sinais}</div>}
-                <h1 className="mr-auto text-4xl font-bold md:text-2xl">{atual.nome}{atual.abas.length > 1 && <span className="hidden opacity-40 md:inline"> › {aba}</span>}</h1>
+                {menu === 'colapsado' && !aberta && <div className="mr-4 hidden md:block">{sinais}</div>}
+               <h1 className="mr-auto text-4xl font-bold md:text-2xl">
+                {aba && atual.abas.length > 1 ? (
+                  <>
+                    <button onClick={() => setAba(null)} title={`Voltar para ${atual.nome}`} className="hover:text-blue-500">
+                      <span className="md:hidden">‹ </span>{atual.nome}
+                    </button>
+                    <span className="hidden opacity-40 md:inline"> › {aba}</span>
+                  </>
+                ) : atual.nome}
+              </h1>
                 <Instalar compacto />
                 <Perfil foto={aj.foto || user.photoURL} nome={nome} email={user.email} ajustes={() => setArea('ajustes')} sair={() => signOut(auth)} />
               </header>
-            {atual.abas.length > 1 && (
-              <div className={`mb-5 flex rounded-xl bg-black/10 p-1 dark:bg-white/10 ${aj.dock ? '' : 'md:hidden'}`}>
-                {atual.abas.map((a) => (
-                  <button key={a} onClick={() => setAba(a)} className={`flex-1 rounded-lg py-1.5 text-sm font-medium transition ${aba === a ? 'bg-white shadow dark:bg-white/20' : 'opacity-70'}`}>{a}</button>
-                ))}
-              </div>
-            )}
+   
 
             {area === 'perfil' ? <MeuPerfil salvar={salvarAj} /> : area === 'cinema' ? <Cinema /> : area === 'inicio' ? <Inicio uid={user.uid} nome={nome} ir={(a, b) => { setArea(a); setAba(b) }} /> : area === 'ajustes' ? (
               <div className="space-y-4"><TelaAjustes aj={aj} salvar={salvarAj} nome={nome} sair={() => signOut(auth)} /><Instalar /></div>
-            ) : telas[aba]}
+            ) : atual.abas.length > 1 && !aba ? <MenuArea abas={atual.abas} abrir={setAba} /> : telas[aba]}
             </main>
           </div>
         </div>

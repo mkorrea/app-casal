@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLista } from './data'
+import { auth } from './firebase'
 
 const CORES = ['#6366f1', '#ef4444', '#f59e0b', '#22c55e', '#0ea5e9', '#ec4899']
 const iso = (d) => d.toLocaleDateString('sv')
@@ -14,7 +15,11 @@ const lembrete = (ev) => {
 export function Agenda({ caminho }) {
   const lista = useLista(caminho)
   const contas = useLista('casal/dados/contas')
-  const todos = [...lista.itens, ...contas.itens.map((c) => ({ id: `conta-${c.id}`, data: c.vencimento, titulo: `${c.paga ? '✓ ' : ''}${c.nome}`, hora: '', cor: '#14b8a6', conta: true }))]
+  const tarefasCasal = useLista('casal/dados/tarefas')
+  const tarefasMinhas = useLista(`usuarios/${auth.currentUser.uid}/tarefas`)
+  // tarefas com data entram no calendário sem serem copiadas: mudou a tarefa, muda aqui
+  const comData = (l, tarefa) => l.itens.filter((t) => t.data).map((t) => ({ id: `${tarefa}-${t.id}`, data: t.data, titulo: `${t.feito ? '✓ ' : ''}${t.texto}`, hora: t.hora || '', cor: '#8b5cf6', tarefa }))
+  const todos = [...comData(tarefasCasal, 'Tarefa do casal'), ...comData(tarefasMinhas, 'Minha tarefa'), ...lista.itens, ...contas.itens.map((c) => ({ id: `conta-${c.id}`, data: c.vencimento, titulo: `${c.paga ? '✓ ' : ''}${c.nome}`, hora: '', cor: '#14b8a6', conta: true }))]
   const hoje = iso(new Date())
   const [dia, setDia] = useState(hoje)
   const [mes, setMes] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1))
@@ -71,7 +76,7 @@ export function Agenda({ caminho }) {
       {eventos(dia).map((ev) => (
         <div key={ev.id} style={{ borderColor: ev.cor || CORES[0] }} className="cartao flex items-center gap-3 border-l-8">
           <span><b>{ev.titulo}</b><small className="block opacity-60">{ev.hora || 'Dia inteiro'}</small></span>
-          {ev.conta ? <small className="ml-auto opacity-60">Conta</small> : <><a href={lembrete(ev)} target="_blank" rel="noreferrer" className="ml-auto text-sm text-blue-500">Lembrar no Google Agenda</a>
+          {ev.conta || ev.tarefa ? <small className="ml-auto shrink-0 opacity-60">{ev.tarefa || 'Conta'}</small> : <><a href={lembrete(ev)} target="_blank" rel="noreferrer" className="ml-auto text-sm text-blue-500">Lembrar no Google Agenda</a>
           <button aria-label="Apagar" onClick={() => lista.del(ev.id)} className="opacity-50">×</button></>}
         </div>
       ))}

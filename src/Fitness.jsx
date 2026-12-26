@@ -18,6 +18,8 @@ const calc = (ing, q) => (ing.kcal * q) / (ing.un === 'un' ? 1 : 100)
 
 const limpo = (t) => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
+const rotulo = (i) => (i.marca ? `${i.nome} · ${i.marca}` : i.nome)
+
 function Anel({ kcal, cor }) {
   return (
     <span className={`relative grid size-16 shrink-0 place-items-center ${cor}`}>
@@ -49,10 +51,10 @@ function Nova({ base, salvar, inicial }) {
   const [porc, setPorc] = useState(String(inicial?.porcoes || 1))
   const [ver, setVer] = useState(false)
   const [foto, setFoto] = useState(inicial?.foto || '')
-  const ing = base.find((i) => i.nome === sel)
+  const ing = base.find((i) => rotulo(i) === sel) || base.find((i) => i.nome === sel)
   const incluir = () => {
     if (!ing || !(+q > 0)) return
-    setItens([...itens, { nome: ing.nome, g: +q, un: ing.un, kcal: calc(ing, +q) }])
+    setItens([...itens, { nome: ing.nome, ...(ing.marca && { marca: ing.marca }), g: +q, un: ing.un, kcal: calc(ing, +q) }])
     setQ('')
   }
   const enviar = (e) => {
@@ -69,8 +71,8 @@ function Nova({ base, salvar, inicial }) {
       <input value={sel} onChange={(e) => { setSel(e.target.value); setVer(true) }} onFocus={() => setVer(true)} placeholder="Digite o ingrediente" aria-label="Ingrediente" className="campo" />
       {ver && (
         <ul role="listbox" className="max-h-44 overflow-y-auto rounded-xl bg-black/5 p-1 dark:bg-white/10">
-          {base.filter((i) => limpo(i.nome).includes(limpo(sel))).sort((a, b) => a.nome.localeCompare(b.nome)).map((i) => (
-            <li key={i.id}><button type="button" onClick={() => { setSel(i.nome); setVer(false) }} className="flex w-full justify-between rounded-lg px-3 py-1.5 hover:bg-blue-500 hover:text-white"><span>{i.nome}</span><small>{i.kcal} kcal</small></button></li>
+          {base.filter((i) => limpo(rotulo(i)).includes(limpo(sel))).sort((a, b) => a.nome.localeCompare(b.nome)).map((i) => (
+            <li key={i.id}><button type="button" onClick={() => { setSel(rotulo(i)); setVer(false) }} className="flex w-full justify-between rounded-lg px-3 py-1.5 hover:bg-blue-500 hover:text-white"><span>{rotulo(i)}</span><small>{i.kcal} kcal</small></button></li>
           ))}
         </ul>
       )}
@@ -79,7 +81,7 @@ function Nova({ base, salvar, inicial }) {
         <button type="button" onClick={incluir} className="botao">Incluir</button>
       </div>
       {itens.map((i, n) => (
-        <p key={n} className="flex justify-between text-sm">{i.g} {i.un} de {i.nome}: {Math.round(i.kcal)} kcal
+        <p key={n} className="flex justify-between text-sm">{i.g} {i.un} de {rotulo(i)}: {Math.round(i.kcal)} kcal
           <button type="button" onClick={() => setItens(itens.filter((_, x) => x !== n))} className="text-red-500">Remover</button>
         </p>
       ))}
@@ -102,7 +104,8 @@ export function Receitas() {
   const todas = [...minhas.itens.map((r) => ({ tipo: 'Lanche', preparo: '', propria: true, ...r })), ...RECEITAS.filter((r) => !minhas.itens.some((m) => m.id === r.id))].map((r) => {
     const ingredientes = r.ingredientes.map((i) => {
       const un = i.un || 'g'
-      const b = base.itens.find((x) => x.nome === i.nome && x.un === un)
+      const iguais = base.itens.filter((x) => x.nome === i.nome && x.un === un)
+      const b = iguais.find((x) => (x.marca || '') === (i.marca || '')) || (iguais.length === 1 ? iguais[0] : undefined)
       return { ...i, un, kcal: b && i.g ? calc(b, i.g) : i.kcal }
     })
     return { ...r, ingredientes, porPorcao: Math.round(ingredientes.reduce((s, i) => s + i.kcal, 0) / r.porcoes) }
@@ -141,14 +144,14 @@ export function Receitas() {
           <h2 className="mt-2 text-2xl font-bold">{aberta.nome}</h2>
           <p className={CORES[aberta.tipo]?.[1]}>{aberta.tipo}: {aberta.porPorcao} kcal por porção ({aberta.porcoes})</p>
           <ul className="my-3 divide-y divide-current/10">
-            {aberta.ingredientes.map((i, n) => <li key={n} className="flex justify-between py-1.5"><span>{i.g} {i.un} de {i.nome}</span><span className="opacity-60">{Math.round(i.kcal)} kcal</span></li>)}
+            {aberta.ingredientes.map((i, n) => <li key={n} className="flex justify-between py-1.5"><span>{i.g} {i.un} de {i.nome}{i.marca && <small className="ml-1.5 opacity-50">{i.marca}</small>}</span><span className="opacity-60">{Math.round(i.kcal)} kcal</span></li>)}
           </ul>
           <h3 className="font-semibold">Modo de preparo</h3>
           <ol className="list-decimal space-y-1 pl-5">{aberta.preparo.split('\n').filter(Boolean).map((p, n) => <li key={n}>{p}</li>)}</ol>
           {estado === 'escolher' ? (
             <div className="mt-5 space-y-2">
               <b>Em qual lista?</b>
-              <Grupos escolher={(lista) => { aberta.ingredientes.forEach((i) => compras.add({ texto: `${i.nome} (${i.g} ${i.un})`, qtd: 1, feito: false, lista })); setEstado('enviado') }} />
+              <Grupos escolher={(lista) => { aberta.ingredientes.forEach((i) => compras.add({ texto: `${rotulo(i)} (${i.g} ${i.un})`, qtd: 1, feito: false, lista })); setEstado('enviado') }} />
             </div>
           ) : (
             <button disabled={estado === 'enviado'} onClick={() => setEstado('escolher')} className="botao mt-5 w-full disabled:opacity-60">{estado === 'enviado' ? 'Adicionado às compras' : 'Adicionar às compras'}</button>
@@ -164,18 +167,18 @@ export function Receitas() {
 
 export function Ingredientes() {
   const base = useLista('casal/dados/ingredientes')
-  const vazio = { nome: '', kcal: '', un: 'g' }
+  const vazio = { nome: '', marca: '', kcal: '', un: 'g' }
   const [f, setF] = useState(vazio)
   const [busca, setBusca] = useState('')
   const [apagar, setApagar] = useState('')
   const salvar = (e) => {
     e.preventDefault()
-    const d = { nome: f.nome.trim(), kcal: +f.kcal, un: f.un }
+    const d = { nome: f.nome.trim(), marca: (f.marca || '').trim(), kcal: +f.kcal, un: f.un }
     f.id ? base.set(f.id, d) : base.add(d)
     setF(vazio)
   }
   const carregar = () => Object.entries(INGREDIENTES).forEach(([nome, kcal]) => base.add(nome === 'Ovo' ? { nome, kcal: 70, un: 'un' } : { nome, kcal, un: 'g' }))
-  const filtrados = base.itens.filter((i) => i.nome.toLowerCase().includes(busca.toLowerCase())).sort((a, b) => a.nome.localeCompare(b.nome))
+  const filtrados = base.itens.filter((i) => limpo(rotulo(i)).includes(limpo(busca))).sort((a, b) => rotulo(a).localeCompare(rotulo(b)))
   const letras = Object.groupBy(filtrados, (i) => i.nome[0].toUpperCase())
   const abrir = (item) => { setApagar(''); setF(item) }
   return (
@@ -193,7 +196,7 @@ export function Ingredientes() {
             {itens.map((i) => (
               <li key={i.id}>
                 <button onClick={() => abrir(i)} className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-blue-500/10">
-                  <span className="min-w-0 flex-1">{i.nome}<small className="block opacity-50">{i.un === 'un' ? 'por unidade' : 'por 100 g'}</small></span>
+                  <span className="min-w-0 flex-1">{i.nome}<small className="block opacity-50">{i.marca && `${i.marca} · `}{i.un === 'un' ? 'por unidade' : 'por 100 g'}</small></span>
                   <b className="text-lg">{i.kcal}<small className="ml-1 text-xs font-normal opacity-50">kcal</small></b>
                   <span className="opacity-30">›</span>
                 </button>
@@ -206,7 +209,8 @@ export function Ingredientes() {
         <Folha fechar={() => setF(vazio)}>
           <form onSubmit={salvar} className="clear-both space-y-3 pt-3">
             <h2 className="text-xl font-bold">{f.id ? 'Editar ingrediente' : 'Novo ingrediente'}</h2>
-            <input required value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Nome" className="campo" />
+            <input required value={f.nome} onChange={(e) => setF({ ...f, nome: e.target.value })} placeholder="Nome" aria-label="Nome" className="campo" />
+            <input value={f.marca || ''} onChange={(e) => setF({ ...f, marca: e.target.value })} placeholder="Marca (opcional)" aria-label="Marca" className="campo" />
             <Seletor valor={f.un === 'un' ? 'Por unidade' : 'Por 100 g'} mudar={(v) => setF({ ...f, un: v === 'Por unidade' ? 'un' : 'g' })} opcoes={['Por 100 g', 'Por unidade']} />
             <Numero rotulo="kcal" passo={5} valor={f.kcal} mudar={(v) => setF({ ...f, kcal: v })} />
             <button disabled={f.kcal === ''} className="botao w-full disabled:opacity-40">Salvar</button>

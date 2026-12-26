@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useLista } from './data'
+import { auth } from './firebase'
 
 // entende listas coladas do WhatsApp ou do app de notas
 const ler = (t) => t.split('\n')
@@ -11,8 +12,8 @@ const ler = (t) => t.split('\n')
   })
 const limpo = (i) => ({ texto: i.texto, qtd: i.qtd || 1, categoria: i.categoria || '' })
 
-export default function Listas({ compras }) {
-  const salvas = useLista('casal/dados/listas')
+export default function Listas({ compras, pessoal }) {
+  const salvas = useLista(pessoal ? `usuarios/${auth.currentUser.uid}/listas` : 'casal/dados/listas')
   const [aberto, setAberto] = useState('')
   const [texto, setTexto] = useState('')
   const [nome, setNome] = useState('')

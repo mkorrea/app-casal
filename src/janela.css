@@ -34,3 +34,12 @@ html body .glass [role=switch][aria-checked=true] { background: var(--azul); }
   html body .glass > main h3 { font-size: 13px; font-weight: 700; }
   html body .glass > main .cartao { background: light-dark(rgb(0 0 0 / .032), rgb(255 255 255 / .045)); border: 1px solid light-dark(rgb(0 0 0 / .035), rgb(255 255 255 / .06)); border-radius: 14px; }
 }
+
+/* menu recolhido: abre ao encostar na borda esquerda, empurrando a página */
+@media (min-width: 768px) {
+  html body .glass { position: relative; }
+  html body .glass > nav.menu-colapsado { min-width: 0; transition: width .3s cubic-bezier(.22, 1, .36, 1), margin .3s, padding .3s, opacity .2s; overflow-x: hidden; }
+  html body .glass > nav.menu-colapsado > * { min-width: 198px; }
+  html body .glass > nav.menu-colapsado:not(.aberto):not(:has(:focus-visible)) { width: 0; margin-inline: 0; padding-inline: 0; border-width: 0; opacity: 0; }
+  html body .glass > nav.menu-colapsado:not(.aberto):not(:has(:focus-visible)) ~ main { margin-left: 8px; }
+}
