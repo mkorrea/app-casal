@@ -53,10 +53,10 @@ const Estrelas = ({ valor }) => (
     ))}
   </span>
 )
-const Status = ({ s }) => <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] text-white ${STATUS[s]}`}>{s}</span>
+const Status = ({ s, t }) => <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] text-white ${STATUS[s]}`}>{s === 'Aguardando temporada' && t ? `Aguardando ${t}ª temporada` : s}</span>
 const Notas = ({ f }) => (
   <span className="block space-y-1">
-    {PESSOAS.map((p, i) => {
+    {(f.meu ? ['Eu'] : PESSOAS).map((p, i) => {
       const n = [f.n1, f.n2][i]
       return <span key={p} className="flex items-center gap-2 text-xs"><span className="w-8 opacity-60">{p}</span><Estrelas valor={n} /><b>{tem(n) ? br(n) : '–'}</b></span>
     })}
@@ -87,8 +87,10 @@ const Chips = ({ opcoes, marcados, mudar, mostrar }) => (
   </div>
 )
 
-export default function Cinema() {
-  const lista = useLista('casal/dados/filmes')
+export default function Cinema({ caminho, pessoal }) {
+  const base = useLista(caminho)
+  const lista = pessoal ? { ...base, itens: base.itens.map((f) => ({ ...f, meu: true })) } : base
+  const ordens = pessoal ? ORDENS.filter((o) => !o.startsWith('Nota ')) : ORDENS
   const [tipo, setTipo] = useState('Todos')
   const [filtros, setFiltros] = useState(VAZIO)
   const [mostrar, setMostrar] = useState(false)
@@ -108,7 +110,7 @@ export default function Cinema() {
   const salvar = async () => {
     if (!edit.titulo.trim()) return
     const { id, ...d } = edit
-    const dados = { ...d, titulo: d.titulo.trim(), n1: nota(d.n1), n2: nota(d.n2) }
+    const dados = { ...d, titulo: d.titulo.trim(), n1: nota(d.n1), n2: nota(d.n2), temporada: d.status === 'Aguardando temporada' && +d.temporada >= 1 ? Math.floor(+d.temporada) : null }
     setEdit(null)
     if (!dados.capa && CHAVE) dados.capa = await buscarCapa(dados.titulo, dados.tipo)
     ;(id ? lista.set(id, dados) : lista.add(dados)).catch((e) => alert(`Não foi possível salvar: ${e.code}`))
@@ -133,7 +135,11 @@ export default function Cinema() {
 
   const nota1 = lista.itens.map((f) => f.n1).filter(tem)
   const nota2 = lista.itens.map((f) => f.n2).filter(tem)
-  const resumo = [
+  const resumo = pessoal ? [
+    ['Assistidos', lista.itens.filter((f) => f.status === 'Assistido').length],
+    ['Minha média', media(nota1)],
+    ['Na fila', lista.itens.filter((f) => f.status === 'Quero assistir').length],
+  ] : [
     ['Assistidos', lista.itens.filter((f) => f.status === 'Assistido').length],
     [`Média ${PESSOAS[0]}`, media(nota1)],
     [`Média ${PESSOAS[1]}`, media(nota2)],
@@ -184,8 +190,8 @@ export default function Cinema() {
       </div>
       {mostrar && (
         <div className="grid grid-cols-2 gap-2">
-          {Object.keys(VAZIO).map((k) => <Seletor key={k} valor={filtros[k]} mudar={(v) => setFiltros({ ...filtros, [k]: v })} opcoes={[VAZIO[k], ...opcoes[k]]} />)}
-          <Seletor valor={ordem} mudar={setOrdem} opcoes={ORDENS} />
+          {Object.keys(VAZIO).filter((k) => !pessoal || !k.startsWith('m')).map((k) => <Seletor key={k} valor={filtros[k]} mudar={(v) => setFiltros({ ...filtros, [k]: v })} opcoes={[VAZIO[k], ...opcoes[k]]} />)}
+          <Seletor valor={ordem} mudar={setOrdem} opcoes={ordens} />
           <button onClick={() => { setFiltros(VAZIO); setOrdem('Recentes') }} className="text-sm text-blue-500">Limpar filtros</button>
         </div>
       )}
@@ -197,7 +203,7 @@ export default function Cinema() {
         <button onClick={() => abrir()} className="botao">Adicionar</button>
       </div>
       {lista.erro && <p role="alert" className="text-red-500">Erro: {lista.erro}</p>}
-      {!lista.itens.length && <button onClick={importar} className="cartao w-full text-blue-500">Importar a lista do Notion ({NOTION.length} títulos)</button>}
+      {!pessoal && !lista.itens.length && <button onClick={importar} className="cartao w-full text-blue-500">Importar a lista do Notion ({NOTION.length} títulos)</button>}
       {!!lista.itens.length && !visiveis.length && <p className="py-6 text-center opacity-60">Nada com esses filtros.</p>}
       {CHAVE && lista.itens.some((f) => !f.capa) && <button disabled={buscando} onClick={completarCapas} className="text-sm text-blue-500">{buscando ? 'Buscando capas…' : 'Buscar capas que faltam'}</button>}
 
@@ -207,7 +213,7 @@ export default function Cinema() {
             <button key={f.id} onClick={() => abrir(f)} className="cartao flex gap-3 overflow-hidden rounded-3xl! p-2.5! text-left hover:-translate-y-1 hover:shadow-xl">
               <Capa f={f} className="min-h-40 w-28 shrink-0 self-stretch rounded-2xl" />
               <span className="min-w-0 flex-1 space-y-2 py-1">
-                <span className="flex flex-wrap gap-1"><Selo tipo={f.tipo} /><Status s={f.status} /></span>
+                <span className="flex flex-wrap gap-1"><Selo tipo={f.tipo} /><Status s={f.status} t={f.temporada} /></span>
                 <strong className="block leading-tight">{f.titulo}</strong>
                 <span className="block text-xs opacity-50">{(f.generos || []).join(' · ')}</span>
                 {onde(f)}
@@ -224,7 +230,7 @@ export default function Cinema() {
               <Capa f={f} className="h-16 w-11 shrink-0 rounded-lg" />
               <span className="min-w-0 flex-1 space-y-1">
                 <strong className="block truncate">{f.titulo}</strong>
-                <span className="flex flex-wrap items-center gap-2"><Selo tipo={f.tipo} /><Status s={f.status} /></span>
+                <span className="flex flex-wrap items-center gap-2"><Selo tipo={f.tipo} /><Status s={f.status} t={f.temporada} /></span>
               </span>
               <Notas f={f} />
             </button>
@@ -237,7 +243,7 @@ export default function Cinema() {
             {visiveis.map((f) => (
               <button key={f.id} onClick={() => abrir(f)} className="cartao w-60 shrink-0 snap-center space-y-2 p-3! text-left hover:-translate-y-1">
                 <Capa f={f} className="aspect-2/3 w-full rounded-xl shadow-lg" />
-                <span className="flex items-center justify-between gap-2"><Selo tipo={f.tipo} /><Status s={f.status} /></span>
+                <span className="flex items-center justify-between gap-2"><Selo tipo={f.tipo} /><Status s={f.status} t={f.temporada} /></span>
                 <strong className="block truncate">{f.titulo}</strong>
                 {onde(f)}
                 <Notas f={f} />
@@ -268,7 +274,7 @@ export default function Cinema() {
                     style={{ transform: `translateX(calc(-50% + ${d * 42}%)) scale(${1 - perto * 0.13})`, zIndex: 10 - perto, opacity: perto > 2 ? 0 : 1, filter: `brightness(${1 - perto * 0.28})`, transition: 'all .55s cubic-bezier(.22,1,.36,1)' }}
                     className="absolute top-0 left-1/2 h-full w-64 overflow-hidden rounded-[1.75rem] bg-neutral-900 text-left shadow-2xl ring-1 ring-white/20">
                     <Capa f={f} className="absolute inset-0 size-full" />
-                    <span className="absolute inset-x-3 top-3 flex justify-between gap-1"><Selo tipo={f.tipo} /><Status s={f.status} /></span>
+                    <span className="absolute inset-x-3 top-3 flex justify-between gap-1"><Selo tipo={f.tipo} /><Status s={f.status} t={f.temporada} /></span>
                     <span className={`absolute inset-x-2 bottom-2 isolate block overflow-hidden rounded-3xl border border-white/20 bg-neutral-900 transition-opacity duration-300 ${d ? 'opacity-0' : ''}`}>
                       {/* vidro fosco feito com a própria capa desfocada: backdrop-filter falha dentro de elementos animados */}
                       {f.capa && <img src={f.capa} alt="" aria-hidden="true" draggable="false" className="absolute inset-0 -z-10 size-full scale-150 object-cover object-bottom blur-2xl" />}
@@ -295,7 +301,7 @@ export default function Cinema() {
       {sorteado && (
         <div className="fixed inset-0 z-30 grid place-items-center bg-black/60 p-4 backdrop-blur-sm" onClick={() => setSorteado(null)}>
           <div key={sorteado.id} role="dialog" aria-label="Sorteado" onClick={(e) => e.stopPropagation()} className="menu max-h-full w-72 space-y-3 overflow-y-auto rounded-3xl p-4 text-center">
-            <p className="text-xs font-semibold tracking-widest uppercase opacity-60">Hoje vocês vão de</p>
+            <p className="text-xs font-semibold tracking-widest uppercase opacity-60">{pessoal ? 'Hoje você vai de' : 'Hoje vocês vão de'}</p>
             <Capa f={sorteado} className="mx-auto aspect-2/3 w-44 rounded-2xl shadow-2xl" />
             <h2 className="text-xl font-bold">{sorteado.titulo}</h2>
             <p className="text-sm opacity-70">{[sorteado.tipo, ...(sorteado.generos || [])].join(' · ')}</p>
@@ -315,12 +321,17 @@ export default function Cinema() {
             <Chips opcoes={TIPOS} marcados={[edit.tipo]} mudar={(v) => setEdit({ ...edit, tipo: v })} />
             <h3 className="font-semibold">Status</h3>
             <Chips opcoes={Object.keys(STATUS)} marcados={[edit.status]} mudar={(v) => setEdit({ ...edit, status: v })} />
+            {edit.status === 'Aguardando temporada' && (
+              <label className="block text-sm">Qual temporada está esperando?
+                <input type="number" min="1" step="1" inputMode="numeric" value={edit.temporada ?? ''} onChange={(e) => setEdit({ ...edit, temporada: e.target.value })} placeholder="Ex.: 5" className="campo mt-1" />
+              </label>
+            )}
             <h3 className="font-semibold">Onde</h3>
             <Chips opcoes={Object.keys(PLATAFORMAS)} marcados={edit.plataformas} mudar={alternar('plataformas')} mostrar={(p) => <Plataforma nome={p} />} />
             <h3 className="font-semibold">Gênero</h3>
             <Chips opcoes={GENEROS} marcados={edit.generos} mudar={alternar('generos')} />
             <div className="grid grid-cols-2 gap-2">
-              {PESSOAS.map((p, i) => <div key={p} className="text-sm">Nota {p} (0 a 5)<Numero rotulo={`Nota ${p}`} passo={0.25} valor={edit[`n${i + 1}`]} mudar={(v) => setEdit({ ...edit, [`n${i + 1}`]: v })} /></div>)}
+              {(pessoal ? ['Eu'] : PESSOAS).map((p, i) => <div key={p} className="text-sm">{pessoal ? 'Minha nota' : `Nota ${p}`} (0 a 5)<Numero rotulo={`Nota ${p}`} passo={0.25} valor={edit[`n${i + 1}`]} mudar={(v) => setEdit({ ...edit, [`n${i + 1}`]: v })} /></div>)}
             </div>
             <input value={edit.capa || ''} onChange={(e) => setEdit({ ...edit, capa: e.target.value })} placeholder="Link da capa (vazio = buscar sozinho)" aria-label="Link da capa" className="campo" />
             <label className="block text-sm">Assistido em<input type="date" value={edit.data} onChange={(e) => setEdit({ ...edit, data: e.target.value })} className="campo" /></label>
