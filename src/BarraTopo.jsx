@@ -6,7 +6,7 @@ const FONTES = [['agenda', 'titulo', 'casal', 'Agenda'], ['compras', 'texto', 'c
 function Fonte({ fonte: [col, campo, area, rotulo], termo, abrir }) {
   const l = useLista(`casal/dados/${col}`)
   return l.itens.filter((i) => (i[campo] || '').toLowerCase().includes(termo)).slice(0, 4).map((i) => (
-    <button key={i.id} onClick={() => abrir(area, area === 'cinema' ? undefined : rotulo)} className="flex w-full justify-between gap-3 rounded-md px-3 py-1.5 text-left hover:bg-blue-500 hover:text-white">
+    <button key={i.id} onClick={() => { localStorage.setItem(`escopo-${rotulo}`, 'casal'); abrir(area, area === 'cinema' ? undefined : rotulo) }} className="flex w-full justify-between gap-3 rounded-md px-3 py-1.5 text-left hover:bg-blue-500 hover:text-white">
       <span className="truncate">{i[campo]}</span><small className="opacity-60">{rotulo}</small>
     </button>
   ))

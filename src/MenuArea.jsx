@@ -12,8 +12,7 @@ const INFO = {
 
 // cabeçalho e grupos de cada área, no formato dos Ajustes do Sistema do macOS
 const AREAS = [
-  { chave: 'Contas', nome: 'Casal', cor: '#ff375f', texto: 'O que vocês organizam juntos: compras, contas, tarefas, agenda e notas.', icone: 'M12 20s-8-4.800-8-10.600a4.200 4.200 0 0 1 8-1.800 4.200 4.200 0 0 1 8 1.800C20 15.200 12 20 12 20Z', grupos: [['Compras', 'Contas'], ['Tarefas', 'Agenda', 'Notas']] },
-  { chave: 'Interesses', nome: 'Pessoal', cor: '#5e5ce6', texto: 'Seu espaço: tarefas, anotações e o que você quer comprar.', icone: 'M12 11a3.800 3.800 0 1 0 0-7.600 3.800 3.800 0 0 0 0 7.600ZM4.500 20.500c.6-4 3.6-6 7.500-6s6.9 2 7.500 6', grupos: [['Tarefas', 'Notas'], ['Interesses']] },
+  { chave: 'Contas', nome: 'Organizar', cor: '#ff375f', texto: 'Compras, contas e agenda de vocês, com tarefas, notas e desejos juntos ou só seus.', icone: 'M12 20s-8-4.800-8-10.600a4.200 4.200 0 0 1 8-1.800 4.200 4.200 0 0 1 8 1.800C20 15.200 12 20 12 20Z', grupos: [['Compras', 'Contas'], ['Tarefas', 'Agenda', 'Notas', 'Interesses']] },
   { chave: 'Receitas', nome: 'Fitness', cor: '#30b158', texto: 'Receitas e a base de ingredientes com calorias.', icone: 'M3 10v4M6.500 7v10M6.500 12h11M17.500 7v10M21 10v4', grupos: [['Receitas', 'Ingredientes']] },
 ]
 
