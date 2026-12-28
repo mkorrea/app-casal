@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { reduzir } from './utils/reduzir'
 import { useLista } from './data'
 import { auth } from './firebase'
@@ -34,7 +34,10 @@ export default function MeuPerfil({ salvar, abrirEdicao, fechouEdicao }) {
     const t = setInterval(() => setAgora(new Date().getTime()), 20000)
     return () => clearInterval(t)
   }, [])
-  const valida = (m) => m.de && agora - quando(m) < DIA
+const valida = useCallback(
+  (m) => m.de && agora - quando(m) < DIA,
+  [agora]
+)
   const meu = perfis.itens.find((p) => p.id === eu)
   const par = perfis.itens.find((p) => p.id !== eu)
   const nomePar = par?.nome || 'Meu amor'
