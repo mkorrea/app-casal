@@ -26,6 +26,7 @@ import { TelaAjustes } from './Ajustes'
 import { FUNDOS } from './wallpapers'
 import { Ingredientes, Receitas } from './Fitness'
 import { useAjustes } from './hooks/useAjustes'
+import MenuContexto from './MenuContexto'
 
 const AREAS = {
   inicio: { nome: 'Início', icone: 'M3 11.5 12 4l9 7.5M5.5 10v10H10v-5.500h4V20h4.500V10', abas: [] },
@@ -117,7 +118,8 @@ export default function App() {
         <div className={`flex h-dvh items-center justify-center md:pt-8 ${temDock ? 'md:pb-23' : ''}`}>
           <BarraTopo areas={AREAS} ir={ir} />
           <Avisos />
-          {temDock && <Dock areas={areas} area={area} ir={ir} />}
+          <MenuContexto ir={ir} max={max} maximizar={() => setMax(!max)} minimizar={() => setMin(true)} />
+          {temDock && <Dock areas={areas} area={area} aba={aba} ir={ir} />}
           <div
             onMouseMove={menu === 'colapsado' ? (e) => {
               const x = e.clientX - e.currentTarget.getBoundingClientRect().left
