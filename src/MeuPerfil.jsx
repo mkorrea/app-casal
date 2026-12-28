@@ -47,17 +47,20 @@ export default function MeuPerfil({ salvar, abrirEdicao, fechouEdicao }) {
   const online = !!par?.online && agora - par.visto < 100000
   const visto = par?.visto ? `visto por último ${dia(par.visto).toLowerCase()} às ${hora(par.visto)}` : 'offline'
   // marca como lida só com a conversa visível
-  useEffect(() => {
-    const ler = () => {
-      if (!document.hidden) mural.itens.filter((m) => valida(m) && m.de !== eu && !m.lido).forEach((m) => mural.set(m.id, { lido: true }))
+useEffect(() => {
+  const ler = () => {
+    if (!document.hidden) {
+      mural.itens
+        .filter((m) => valida(m) && m.de !== eu && !m.lido)
+        .forEach((m) => mural.set(m.id, { lido: true }))
     }
-    ler()
-    document.addEventListener('visibilitychange', ler)
-    return () => document.removeEventListener('visibilitychange', ler)
-  }, [mural.itens])
-  useEffect(() => {
-    rolagem.current.scrollTop = rolagem.current.scrollHeight
-  }, [msgs.length])
+  }
+
+  ler()
+  document.addEventListener('visibilitychange', ler)
+
+  return () => document.removeEventListener('visibilitychange', ler)
+}, [mural.itens, mural, eu, valida])
 
   const enviar = async (e) => {
     e?.preventDefault()
